@@ -1,7 +1,7 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
-import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import Orrery from '../components/Orrery.svelte';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 ---
 
@@ -9,23 +9,29 @@ import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 <html lang="en">
 	<head>
 		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
-	<style>
-		.page-mark {
-			display: block;
-			margin-bottom: 1rem;
-		}
-	</style>
+		<style>
+			html,
+			body {
+				height: 100%;
+			}
+			body {
+				display: flex;
+				flex-direction: column;
+			}
+			main {
+				flex: 1;
+				width: 100%;
+				max-width: 100%;
+				margin: 0;
+				padding: 0;
+				min-height: 0;
+			}
+		</style>
 	</head>
 	<body>
 		<Header />
 		<main>
-			<img src="/favicon-single-star.svg" alt="" width="48" height="48" class="page-mark" />
-			<h1>Olivia Lund</h1>
-			<p>
-				This is a place where I publish all the essays and projects I've been exploring. See what
-				I've been working on <a href="/projects">here</a>.
-			</p>
+			<Orrery client:load />
 		</main>
-		<Footer />
 	</body>
 </html>
