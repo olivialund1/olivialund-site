@@ -472,7 +472,7 @@ The one concession: an accent color and a favicon. I've always loved stars, and 
 		opacity: 0;
 		transition: opacity 400ms;
 	}
-	.orbit-object img.loaded {
+	.orbit-object img:global(.loaded) {
 		opacity: 1;
 	}
 	.orbit-object:focus-visible {
@@ -549,7 +549,7 @@ The one concession: an accent color and a favicon. I've always loved stars, and 
 		opacity: 0;
 		transition: opacity 400ms;
 	}
-	.modal-image img.loaded {
+	.modal-image img:global(.loaded) {
 		opacity: 1;
 	}
 	.modal-image img.spin {
