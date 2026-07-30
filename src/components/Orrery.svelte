@@ -46,7 +46,7 @@ The one concession: an accent color and a favicon. I've always loved stars, and 
 		{
 			slug: 'ground-zero',
 			label: 'Ground Zero',
-			img: '/star-comet.png',
+			img: '/star-comet.webp',
 			epoch: '2026-06-29',
 			date: 'June 29, 2026',
 			a: 0.38,
@@ -60,7 +60,7 @@ The one concession: an accent color and a favicon. I've always loved stars, and 
 		{
 			slug: 'vagueness',
 			label: 'Vagueness',
-			img: '/blue-green-orb.png',
+			img: '/blue-green-orb.webp',
 			epoch: '2026-07-06',
 			date: 'July 6, 2026',
 			a: 0.3,
@@ -96,6 +96,25 @@ The one concession: an accent color and a favicon. I've always loved stars, and 
 
 	function mod(n, m) {
 		return ((n % m) + m) % m;
+	}
+
+	// Fades an image in once it's loaded. Checks `complete` up front in case the
+	// image (e.g. served from cache, or already rendered before hydration) finished
+	// loading before this action attached its listener, since `load` won't fire again.
+	function fadeInOnLoad(node) {
+		function onLoad() {
+			node.classList.add('loaded');
+		}
+		if (node.complete) {
+			onLoad();
+		} else {
+			node.addEventListener('load', onLoad);
+		}
+		return {
+			destroy() {
+				node.removeEventListener('load', onLoad);
+			},
+		};
 	}
 
 	function solveKepler(M, e) {
@@ -359,7 +378,7 @@ The one concession: an accent color and a favicon. I've always loved stars, and 
 				on:blur={handleBlurObject}
 				on:click={(e) => openModal(obj, e.currentTarget)}
 			>
-				<img src={obj.img} alt="" draggable="false" />
+				<img src={obj.img} alt="" draggable="false" use:fadeInOnLoad />
 			</button>
 			{#if hoveredSlug === obj.slug}
 				<span class="tooltip" role="tooltip">{obj.label}</span>
@@ -382,7 +401,13 @@ The one concession: an accent color and a favicon. I've always loved stars, and 
 			</button>
 			<div class="modal-panels">
 				<div class="modal-image">
-					<img src={activeModal.img} alt="" class:spin={!reducedMotion} draggable="false" />
+					<img
+						src={activeModal.img}
+						alt=""
+						class:spin={!reducedMotion}
+						draggable="false"
+						use:fadeInOnLoad
+					/>
 				</div>
 				<div class="modal-content">
 					<h2 id="orrery-modal-title">{activeModal.label}</h2>
@@ -444,6 +469,11 @@ The one concession: an accent color and a favicon. I've always loved stars, and 
 		display: block;
 		border-radius: 0;
 		pointer-events: none;
+		opacity: 0;
+		transition: opacity 400ms;
+	}
+	.orbit-object img.loaded {
+		opacity: 1;
 	}
 	.orbit-object:focus-visible {
 		outline: 2px solid var(--accent);
@@ -516,6 +546,11 @@ The one concession: an accent color and a favicon. I've always loved stars, and 
 		max-width: 100%;
 		max-height: 60%;
 		border-radius: 0;
+		opacity: 0;
+		transition: opacity 400ms;
+	}
+	.modal-image img.loaded {
+		opacity: 1;
 	}
 	.modal-image img.spin {
 		animation: orrery-spin 24s linear infinite;
