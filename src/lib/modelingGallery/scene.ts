@@ -1,0 +1,138 @@
+import {
+	AmbientLight,
+	CircleGeometry,
+	Color,
+	DoubleSide,
+	Fog,
+	Mesh,
+	MeshLambertMaterial,
+	PerspectiveCamera,
+	PlaneGeometry,
+	PointLight,
+	Scene,
+	SRGBColorSpace,
+	WebGLRenderer,
+	type BufferGeometry,
+	type Material,
+	type Texture,
+} from 'three';
+import { GALLERY } from './config';
+
+const DEG = Math.PI / 180;
+
+/** Unit vector on the floor for a heading. Heading 0 looks down -z; positive turns left. */
+export function headingDir(heading: number): { x: number; z: number } {
+	return { x: -Math.sin(heading), z: -Math.cos(heading) };
+}
+
+/** Heading that faces the center of wall `slot`. */
+export function wallHeading(slot: number): number {
+	return (slot * 2 * Math.PI) / GALLERY.room.wallCount;
+}
+
+export function apothem(): number {
+	const { radius, wallCount } = GALLERY.room;
+	return radius * Math.cos(Math.PI / wallCount);
+}
+
+export function wallWidth(): number {
+	const { radius, wallCount } = GALLERY.room;
+	return 2 * radius * Math.sin(Math.PI / wallCount);
+}
+
+export type GalleryScene = ReturnType<typeof createGalleryScene>;
+
+export function createGalleryScene(canvas: HTMLCanvasElement) {
+	const { room, camera: cam, colors, light } = GALLERY;
+
+	const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+	renderer.outputColorSpace = SRGBColorSpace;
+	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, GALLERY.maxDpr));
+	renderer.setClearColor(colors.background);
+
+	const scene = new Scene();
+	scene.background = new Color(colors.background);
+	scene.fog = new Fog(colors.background, light.fogNear, light.fogFar);
+
+	const camera = new PerspectiveCamera(cam.baseVFov, 1, cam.near, cam.far);
+	camera.position.set(0, cam.height, 0);
+	camera.rotation.order = 'YXZ';
+
+	// Everything allocated here is tracked so dispose() can free it.
+	const geometries = new Set<BufferGeometry>();
+	const materials = new Set<Material>();
+	const textures = new Set<Texture>();
+	const track = {
+		geometry<T extends BufferGeometry>(g: T): T {
+			geometries.add(g);
+			return g;
+		},
+		material<T extends Material>(m: T): T {
+			materials.add(m);
+			return m;
+		},
+		texture<T extends Texture>(t: T): T {
+			textures.add(t);
+			return t;
+		},
+	};
+
+	scene.add(new AmbientLight(0xffffff, light.ambient));
+	const centerLight = new PointLight(colors.pool, light.center, 0, 2);
+	centerLight.position.set(0, room.wallHeight - 0.2, 0);
+	scene.add(centerLight);
+
+	// Walls: one plane per side, facing inward.
+	const wallGeo = track.geometry(new PlaneGeometry(wallWidth(), room.wallHeight));
+	const wallMat = track.material(new MeshLambertMaterial({ color: colors.wall }));
+	for (let i = 0; i < room.wallCount; i++) {
+		const h = wallHeading(i);
+		const d = headingDir(h);
+		const wall = new Mesh(wallGeo, wallMat);
+		wall.position.set(d.x * apothem(), room.wallHeight / 2, d.z * apothem());
+		wall.rotation.y = h;
+		scene.add(wall);
+	}
+
+	// Floor and ceiling are oversized discs; the walls hide everything past the corners.
+	const discGeo = track.geometry(new CircleGeometry(room.radius + 0.5, 48));
+	const floor = new Mesh(discGeo, track.material(new MeshLambertMaterial({ color: colors.floor })));
+	floor.rotation.x = -Math.PI / 2;
+	scene.add(floor);
+	const ceiling = new Mesh(
+		discGeo,
+		track.material(new MeshLambertMaterial({ color: colors.ceiling, side: DoubleSide })),
+	);
+	ceiling.rotation.x = Math.PI / 2;
+	ceiling.position.y = room.wallHeight;
+	scene.add(ceiling);
+
+	function resize(width: number, height: number) {
+		const aspect = width / Math.max(height, 1);
+		// Keep the horizontal FOV at least minHFov on narrow (portrait) screens.
+		const minV = 2 * Math.atan(Math.tan((cam.minHFov * DEG) / 2) / aspect);
+		camera.fov = Math.max(cam.baseVFov * DEG, minV) / DEG;
+		camera.aspect = aspect;
+		camera.updateProjectionMatrix();
+		renderer.setSize(width, height, false);
+	}
+
+	/** Horizontal field of view in radians, for mapping drag pixels to yaw. */
+	function horizontalFov(): number {
+		return 2 * Math.atan(Math.tan((camera.fov * DEG) / 2) * camera.aspect);
+	}
+
+	function render() {
+		renderer.render(scene, camera);
+	}
+
+	function dispose() {
+		geometries.forEach((g) => g.dispose());
+		materials.forEach((m) => m.dispose());
+		textures.forEach((t) => t.dispose());
+		renderer.dispose();
+		renderer.forceContextLoss();
+	}
+
+	return { renderer, scene, camera, track, resize, horizontalFov, render, dispose };
+}
