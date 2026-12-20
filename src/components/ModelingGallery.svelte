@@ -7,7 +7,10 @@
 	let gallery = null;
 
 	onMount(() => {
-		gallery = mountGallery(canvasEl, { spots, startSpotId, startHeading });
+		// ?quality=high|low forces a tier for testing; otherwise the gallery measures and picks.
+		const param = new URLSearchParams(window.location.search).get('quality');
+		const quality = param === 'high' || param === 'low' ? param : undefined;
+		gallery = mountGallery(canvasEl, { spots, startSpotId, startHeading, quality });
 	});
 
 	// No View Transitions on this site, so unmount (and full navigation) is the only teardown needed.

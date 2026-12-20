@@ -38,15 +38,42 @@ export const GALLERY = {
 		hoverOpacity: 0.8,
 		floorOpacity: 0.12,
 	},
-	spot: {
-		radius: 0.32,
-		lift: 0.02, // hovers just above the floor
+	// Floating spot discs. All layers blend additively; intensities multiply disc.color.
+	disc: {
+		color: '#C998DF',
+		radius: 0.32, // rim radius
 		hitRadius: 0.5,
-		opacity: 0.4,
-		hoverOpacity: 0.65,
-		hideDistance: 1, // discs within this distance of the camera are hidden (incl. the one you're on)
+		floatHeight: 0.11,
+		bobAmplitude: 0.015,
+		bobPeriod: [3, 4.5], // seconds, randomized per disc
+		rim: { width: 0.011, intensity: 0.9 },
+		arcs: { count: 3, intensity: 0.7, speed: 0.22 }, // brighter arcs drifting round the rim (rad/s)
+		fill: { intensity: 0.16 }, // radial gradient, clear at the center, glowing toward the rim
+		halo: { radius: 0.62, intensity: 0.08, falloff: 0.1 },
+		floorGlow: { radius: 0.6, intensity: 0.12 },
+		shimmer: { amount: 0.12, speed: 0.35 }, // ± brightness from smooth noise; noise cycles per second
+		sparkles: {
+			count: 16, // per disc on the high tier
+			lowCount: 8,
+			size: 0.022, // meters
+			rise: [0.2, 0.5],
+			life: [1.6, 3.2], // seconds
+			spread: 0.04, // spawn distance from the rim
+			twinkleHz: [1.2, 3.5],
+			tint: 0.25, // 0 = white, 1 = disc color
+		},
+		glint: { size: 0.16, interval: [2, 5], duration: 0.42 },
+		hover: { brightness: 1.5, scale: 1.08, sparkleSpeed: 1.8, easeMs: 150 },
+		ripple: { duration: 0.45, distance: 0.34 },
+		// Discs fade out as the camera comes within this range, including the one you're on.
+		fade: { near: 0.6, far: 1.4 },
 	},
-	// Scene neutrals derived from the site's dark tokens, the warm light tint, and the spot discs.
+	quality: {
+		frameBudgetMs: 20, // average frame time above this drops to the low tier
+		warmupMs: 300,
+		measureMs: 2000,
+	},
+	// Scene neutrals derived from the site's dark tokens, plus the warm light tint.
 	colors: {
 		background: '#0b0b0b',
 		wall: '#3a3a3a',
@@ -56,7 +83,6 @@ export const GALLERY = {
 		label: '#e6e2da',
 		labelText: '#161616',
 		pool: '#ffe6c2',
-		spot: '#C998DF',
 	},
 	light: {
 		ambient: 0.5,

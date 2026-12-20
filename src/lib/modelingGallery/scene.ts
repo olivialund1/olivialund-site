@@ -1,10 +1,8 @@
 import {
 	AmbientLight,
-	CircleGeometry,
 	Color,
 	Fog,
 	Mesh,
-	MeshBasicMaterial,
 	MeshLambertMaterial,
 	PerspectiveCamera,
 	PlaneGeometry,
@@ -14,10 +12,8 @@ import {
 	WebGLRenderer,
 	type BufferGeometry,
 	type Material,
-	type Object3D,
 	type Texture,
 } from 'three';
-import type { Spot } from '../../data/modelingGallery';
 import { GALLERY } from './config';
 
 const DEG = Math.PI / 180;
@@ -109,6 +105,8 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 	scene.add(ceiling);
 
 	function resize(width: number, height: number) {
+		// Re-read the pixel ratio every time: browser zoom and moving to another monitor change it.
+		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, GALLERY.maxDpr));
 		const aspect = width / Math.max(height, 1);
 		// Keep the horizontal FOV at least minHFov on narrow (portrait) screens.
 		const minV = 2 * Math.atan(Math.tan((cam.minHFov * DEG) / 2) / aspect);
@@ -123,44 +121,6 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 		return 2 * Math.atan(Math.tan((camera.fov * DEG) / 2) * camera.aspect);
 	}
 
-	/** Translucent floor discs for the standing spots, each with a larger invisible tap target. */
-	function addSpots(list: Spot[]) {
-		const { spot } = GALLERY;
-		const discGeo = track.geometry(new CircleGeometry(spot.radius, 64));
-		const hitGeo = track.geometry(new CircleGeometry(spot.hitRadius, 24));
-		const hitMat = track.material(new MeshBasicMaterial({ visible: false }));
-		return list.map((s) => {
-			const material = track.material(
-				new MeshBasicMaterial({
-					color: colors.spot,
-					transparent: true,
-					opacity: spot.opacity,
-					depthWrite: false,
-					fog: false,
-				}),
-			);
-			const disc = new Mesh(discGeo, material);
-			disc.rotation.x = -Math.PI / 2;
-			disc.position.set(s.x, spot.lift, s.z);
-			const hit: Object3D = new Mesh(hitGeo, hitMat);
-			disc.add(hit);
-			scene.add(disc);
-			return {
-				spot: s,
-				hit,
-				get visible() {
-					return disc.visible;
-				},
-				setVisible(v: boolean) {
-					disc.visible = v;
-				},
-				setHover(h: boolean) {
-					material.opacity = h ? spot.hoverOpacity : spot.opacity;
-				},
-			};
-		});
-	}
-
 	function render() {
 		renderer.render(scene, camera);
 	}
@@ -173,5 +133,5 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 		renderer.forceContextLoss();
 	}
 
-	return { renderer, scene, camera, track, resize, horizontalFov, addSpots, render, dispose };
+	return { renderer, scene, camera, track, resize, horizontalFov, render, dispose };
 }

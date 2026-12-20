@@ -2,14 +2,19 @@ import { Raycaster, Vector2, type Object3D } from 'three';
 import type { Spot } from '../../data/modelingGallery';
 import { GALLERY } from './config';
 import { createControls } from './controls';
+import { createDiscs } from './discs';
 import { createGalleryScene } from './scene';
 
 const DEG = Math.PI / 180;
+
+export type Quality = 'high' | 'low';
 
 export interface MountOptions {
 	spots: Spot[];
 	startSpotId: string;
 	startHeading: number; // degrees
+	/** Force a tier (from ?quality=); otherwise start high and measure. */
+	quality?: Quality;
 }
 
 /** Something in the scene that can be hovered and clicked. */
@@ -20,7 +25,11 @@ interface Pickable {
 	activate: () => void;
 }
 
-/** Builds the room inside `canvas` and renders only when something changes. */
+/**
+ * Builds the room inside `canvas`. While the discs are animating it renders continuously,
+ * pausing when the tab is hidden or an overlay is open; under reduced motion it renders only
+ * when something changes.
+ */
 export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 	const gallery = createGalleryScene(canvas);
 	const { camera } = gallery;
@@ -28,8 +37,16 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 	const start = opts.spots.find((s) => s.id === opts.startSpotId) ?? opts.spots[0];
 	let currentSpotId = start.id;
 
+	const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+	let reducedMotion = motionQuery.matches;
+	let paused = false;
+
 	let frame = 0;
 	let lastTime = 0;
+
+	function looping() {
+		return !reducedMotion && !paused && !document.hidden;
+	}
 
 	function requestRender() {
 		if (frame) return;
@@ -40,12 +57,15 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 		frame = 0;
 		// Clamp dt so a backgrounded tab doesn't jump on return.
 		const dt = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 1 / 60;
-		const animating = controls.update(dt);
+		if (window.devicePixelRatio !== renderedDpr) resize();
+		const moving = controls.update(dt);
 		applyCamera();
+		const discsBusy = discs.update(dt, camera, canvas.height);
 		// The camera may have moved under a still mouse, so re-pick before drawing.
 		if (mouse) updateHover();
 		gallery.render();
-		if (animating) {
+		measure(time);
+		if (looping() || moving || discsBusy) {
 			lastTime = time;
 			requestRender();
 		} else {
@@ -58,25 +78,58 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 		camera.position.x = controls.position.x;
 		camera.position.z = controls.position.z;
 		camera.updateMatrixWorld();
-		syncSpots();
 	}
 
-	// Spots: the disc you're gliding toward, and any disc right under the camera (including the
-	// one you're standing on), is hidden and can't be picked.
-	const spotHandles = gallery.addSpots(opts.spots);
-	function syncSpots() {
-		const { x, z } = controls.position;
-		spotHandles.forEach((h) => {
-			const near = Math.hypot(h.spot.x - x, h.spot.z - z) < GALLERY.spot.hideDistance;
-			h.setVisible(h.spot.id !== currentSpotId && !near);
-		});
+	// Quality: start high, average the frame time over the first couple of seconds of
+	// continuous rendering, and drop to low if it's over budget. ?quality= skips the measuring.
+	const Q = GALLERY.quality;
+	let quality: Quality = opts.quality ?? 'high';
+	let measuring = !opts.quality;
+	let measureStart = 0;
+	let measureFrames = 0;
+	let measurePrev = 0;
+	let measureTotal = 0;
+
+	function setQuality(tier: Quality) {
+		quality = tier;
+		discs.setQuality(tier);
+		canvas.dataset.quality = tier;
 	}
 
-	const pickables: Pickable[] = spotHandles.map((h) => ({
+	function measure(time: number) {
+		if (!measuring) return;
+		// Only count consecutive frames of the continuous loop.
+		if (!looping() || !measurePrev) {
+			measurePrev = looping() ? time : 0;
+			return;
+		}
+		if (!measureStart) measureStart = time;
+		if (time - measureStart > Q.warmupMs) {
+			measureTotal += time - measurePrev;
+			measureFrames++;
+		}
+		measurePrev = time;
+		if (time - measureStart >= Q.warmupMs + Q.measureMs && measureFrames > 0) {
+			measuring = false;
+			if (measureTotal / measureFrames > Q.frameBudgetMs) setQuality('low');
+		}
+	}
+
+	function resetMeasure() {
+		measurePrev = measureStart = measureFrames = measureTotal = 0;
+	}
+
+	// Discs: the one you're standing on (or gliding to) can't be picked; it fades out as you near it.
+	const discs = createDiscs(gallery.scene, gallery.track, opts.spots);
+	discs.setMotion(!reducedMotion);
+	setQuality(quality);
+
+	const pickables: Pickable[] = discs.handles.map((h) => ({
 		object: h.hit,
-		enabled: () => h.visible,
+		enabled: () => h.spot.id !== currentSpotId && h.fade > 0.5,
 		setHover: h.setHover,
 		activate: () => {
+			h.ripple();
 			currentSpotId = h.spot.id;
 			controls.glideTo(h.spot);
 		},
@@ -129,7 +182,8 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 		},
 		onHover(x, y) {
 			mouse = { x, y };
-			// Throttle to one raycast per frame, and only redraw if the hover target changed.
+			if (looping()) return; // the loop re-picks every frame
+			// Otherwise throttle to one raycast per frame, and only redraw if the target changed.
 			if (hoverFrame) return;
 			hoverFrame = requestAnimationFrame(() => {
 				hoverFrame = 0;
@@ -143,13 +197,47 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 	});
 	applyCamera();
 
-	const resizeObserver = new ResizeObserver(() => {
+	let renderedDpr = window.devicePixelRatio;
+	function resize() {
+		renderedDpr = window.devicePixelRatio;
 		gallery.resize(canvas.clientWidth, canvas.clientHeight);
 		requestRender();
-	});
+	}
+	const resizeObserver = new ResizeObserver(resize);
 	resizeObserver.observe(canvas);
 
+	// Moving the window to a screen with a different pixel ratio doesn't resize the canvas,
+	// so watch the ratio itself (the continuous loop also checks it every frame).
+	let dprQuery: MediaQueryList | null = null;
+	function watchDpr() {
+		dprQuery?.removeEventListener('change', onDprChange);
+		dprQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+		dprQuery.addEventListener('change', onDprChange);
+	}
+	function onDprChange() {
+		resize();
+		watchDpr();
+	}
+	watchDpr();
+
+	function onVisibility() {
+		resetMeasure();
+		if (!document.hidden) requestRender();
+	}
+	document.addEventListener('visibilitychange', onVisibility);
+
+	function onMotionChange(e: MediaQueryListEvent) {
+		reducedMotion = e.matches;
+		discs.setMotion(!reducedMotion);
+		resetMeasure();
+		requestRender();
+	}
+	motionQuery.addEventListener('change', onMotionChange);
+
 	return {
+		get quality() {
+			return quality;
+		},
 		setInputEnabled(value: boolean) {
 			controls.setEnabled(value);
 			if (!value) {
@@ -157,10 +245,19 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 				if (setHovered(null)) requestRender();
 			}
 		},
+		/** Freeze the frame (e.g. while an overlay covers the room). */
+		setPaused(value: boolean) {
+			paused = value;
+			resetMeasure();
+			if (!value) requestRender();
+		},
 		dispose() {
 			if (frame) cancelAnimationFrame(frame);
 			if (hoverFrame) cancelAnimationFrame(hoverFrame);
 			resizeObserver.disconnect();
+			dprQuery?.removeEventListener('change', onDprChange);
+			document.removeEventListener('visibilitychange', onVisibility);
+			motionQuery.removeEventListener('change', onMotionChange);
 			controls.dispose();
 			gallery.dispose();
 		},
