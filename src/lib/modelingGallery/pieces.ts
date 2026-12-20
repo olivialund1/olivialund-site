@@ -7,6 +7,8 @@ import {
 	MeshLambertMaterial,
 	PlaneGeometry,
 	SRGBColorSpace,
+	Sprite,
+	SpriteMaterial,
 	TextureLoader,
 	type Object3D,
 	type Scene,
@@ -16,13 +18,15 @@ import {
 } from 'three';
 import type { Piece } from '../../data/modelingGallery';
 import { GALLERY } from './config';
-import { createPoolMaterial } from './glow';
+import { additive, createFrameGlowMaterial, createPoolMaterial, noise1, starTexture } from './glow';
 import { parsePlaceholder, placeholderCanvas } from './placeholders';
 import { apothem, headingDir, wallHeading, type GalleryScene } from './scene';
 
 const A = GALLERY.art;
 const L = GALLERY.label;
 const P = GALLERY.pool;
+const FG = GALLERY.frameGlow;
+const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const SERIF = '"Times New Roman", Times, Georgia, serif';
 
 export type PieceTarget = 'piece' | 'label';
@@ -119,7 +123,9 @@ export function createPieces(
 	const frameMat = track.material(new MeshLambertMaterial({ color: GALLERY.colors.frame }));
 	const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 	const loader = new TextureLoader();
+	const starTex = track.texture(starTexture());
 	let motion = true;
+	let time = 0;
 
 	const items = pieces.map((piece) => {
 		const heading = wallHeading(piece.slot);
@@ -149,7 +155,27 @@ export function createPieces(
 		const floorPoolMat = track.material(createPoolMaterial(GALLERY.colors.pool, P.floorIntensity));
 		const floorPool = new Mesh(unitPlane, floorPoolMat);
 		floorPool.rotation.x = -Math.PI / 2;
-		group.add(wallPool, floorPool, frame, art, plaque);
+		const glowMat = track.material(createFrameGlowMaterial(FG.color, FG.glitter.tint));
+		const gu = glowMat.uniforms;
+		gu.uRimW.value = FG.rim.width;
+		gu.uRimI.value = FG.rim.intensity;
+		gu.uFaceI.value = FG.face.intensity;
+		gu.uHaloI.value = FG.halo.intensity;
+		gu.uHaloFall.value = FG.halo.falloff;
+		gu.uArcN.value = FG.arcs.count;
+		gu.uArcI.value = FG.arcs.intensity;
+		gu.uArcSpeed.value = FG.arcs.speed;
+		gu.uCell.value = FG.glitter.cell;
+		gu.uDensity.value = FG.glitter.density;
+		gu.uGlitterI.value = FG.glitter.intensity;
+		const glow = new Mesh(unitPlane, glowMat);
+		const glint = new Sprite(
+			track.material(new SpriteMaterial({ map: starTex, color: gu.uSparkColor.value, fog: false, ...additive })),
+		);
+		glint.visible = false;
+		group.add(wallPool, floorPool, frame, art, glow, plaque, glint);
+		// Frame geometry from the last layout, for placing glints.
+		const dims = { x: 0, fw: 0, fh: 0 };
 
 		function layout(aspect: number) {
 			let w: number;
@@ -171,8 +197,17 @@ export function createPieces(
 			const frameX = -total / 2 + fw / 2;
 			frame.scale.set(fw, fh, 1);
 			frame.position.set(frameX, A.centerHeight, A.frameDepth / 2);
+			Object.assign(dims, { x: frameX, fw, fh });
+			const quad = [fw + FG.halo.radius * 2, fh + FG.halo.radius * 2];
+			gu.uQuad.value = quad;
+			gu.uFrame.value = [fw / 2, fh / 2];
+			// The glow sits between the frame face and the art, with its cut-out a little smaller
+			// than the art, so the art's antialiased edge covers the seam.
+			gu.uArt.value = [w / 2 - 0.005, h / 2 - 0.005];
+			glow.scale.set(quad[0], quad[1], 1);
+			glow.position.set(frameX, A.centerHeight, A.frameDepth + 0.0015);
 			art.scale.set(w, h, 1);
-			art.position.set(frameX, A.centerHeight, A.frameDepth + 0.001);
+			art.position.set(frameX, A.centerHeight, A.frameDepth + 0.003);
 			plaque.position.set(total / 2 - L.width / 2, L.centerHeight, 0.006);
 			wallPool.scale.set(total + P.marginX, fh + P.marginY, 1);
 			wallPool.position.set(0, A.centerHeight + P.lift, 0.004);
@@ -216,6 +251,12 @@ export function createPieces(
 			labelMat,
 			wallPoolMat: wallPoolMat as ShaderMaterial,
 			floorPoolMat: floorPoolMat as ShaderMaterial,
+			glowMat,
+			glint,
+			dims,
+			seed: Math.random() * 100,
+			nextGlint: rand(FG.glint.interval[0], FG.glint.interval[1]),
+			glintAge: -1,
 			hoverPiece: 0,
 			hoverPieceTarget: 0,
 			hoverLabel: 0,
@@ -226,6 +267,7 @@ export function createPieces(
 	/** Eases hover feedback. Returns true while still easing. */
 	function update(dt: number): boolean {
 		const rate = motion ? 1 - Math.exp(-dt / (P.hoverEaseMs / 1000 / 3)) : 1;
+		if (motion) time += dt;
 		let busy = false;
 		for (const it of items) {
 			it.hoverPiece += (it.hoverPieceTarget - it.hoverPiece) * rate;
@@ -241,8 +283,48 @@ export function createPieces(
 			it.floorPoolMat.uniforms.uIntensity.value = P.floorIntensity * (pool / P.intensity);
 			if (it.piece.kind === 'photo') it.artMat.color.setScalar(1 + (A.hoverBrightness - 1) * it.hoverPiece);
 			it.labelMat.color.setScalar(L.brightness + (L.hoverBrightness - L.brightness) * it.hoverLabel);
+			updateGlow(it, dt);
 		}
 		return busy;
+	}
+
+	function updateGlow(it: (typeof items)[number], dt: number) {
+		const shimmer = motion
+			? 1 + FG.shimmer.amount * (2 * noise1(time * FG.shimmer.speed + it.seed) - 1)
+			: 1;
+		const gu = it.glowMat.uniforms;
+		gu.uTime.value = time;
+		gu.uBrightness.value = shimmer * (1 + (FG.hoverBrightness - 1) * it.hoverPiece);
+
+		// An occasional 4-point star somewhere along the frame's outer edge.
+		if (!motion) {
+			it.glint.visible = false;
+			return;
+		}
+		it.nextGlint -= dt;
+		if (it.nextGlint <= 0 && it.glintAge < 0) {
+			it.glintAge = 0;
+			const { x, fw, fh } = it.dims;
+			const t = Math.random() * 2 * (fw + fh);
+			const [gx, gy] =
+				t < fw ? [t - fw / 2, fh / 2] : t < fw + fh ? [fw / 2, fh / 2 - (t - fw)] : t < 2 * fw + fh ? [fw / 2 - (t - fw - fh), -fh / 2] : [-fw / 2, -fh / 2 + (t - 2 * fw - fh)];
+			it.glint.position.set(x + gx, A.centerHeight + gy, A.frameDepth + 0.01);
+			it.glint.material.rotation = rand(-0.3, 0.3);
+		}
+		if (it.glintAge >= 0) {
+			it.glintAge += dt;
+			const t = it.glintAge / FG.glint.duration;
+			if (t >= 1) {
+				it.glintAge = -1;
+				it.nextGlint = rand(FG.glint.interval[0], FG.glint.interval[1]);
+				it.glint.visible = false;
+			} else {
+				const env = t < 0.15 ? t / 0.15 : Math.exp(-(t - 0.15) * 5);
+				it.glint.visible = true;
+				it.glint.scale.setScalar(FG.glint.size * (0.5 + 0.5 * env));
+				it.glint.material.opacity = env;
+			}
+		}
 	}
 
 	const handles: PieceHandle[] = items.flatMap((it) => [

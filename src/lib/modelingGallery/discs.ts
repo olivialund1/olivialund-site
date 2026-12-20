@@ -1,7 +1,6 @@
 import {
 	BufferAttribute,
 	BufferGeometry,
-	CanvasTexture,
 	CircleGeometry,
 	Color,
 	Group,
@@ -10,7 +9,6 @@ import {
 	PlaneGeometry,
 	Points,
 	ShaderMaterial,
-	SRGBColorSpace,
 	Sprite,
 	SpriteMaterial,
 	type Object3D,
@@ -19,7 +17,7 @@ import {
 } from 'three';
 import type { Spot } from '../../data/modelingGallery';
 import { GALLERY } from './config';
-import { additive, outputChunks, outputPars, quadVertex } from './glow';
+import { additive, noise1, outputChunks, outputPars, quadVertex, starTexture } from './glow';
 import type { GalleryScene } from './scene';
 
 const D = GALLERY.disc;
@@ -30,18 +28,6 @@ const smoothstep = (a: number, b: number, x: number) => {
 	const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
 	return t * t * (3 - 2 * t);
 };
-
-// Smooth 1D value noise in [0, 1], for the shimmer.
-function hash(n: number): number {
-	const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-	return s - Math.floor(s);
-}
-function noise1(x: number): number {
-	const i = Math.floor(x);
-	const f = x - i;
-	const u = f * f * (3 - 2 * f);
-	return hash(i) * (1 - u) + hash(i + 1) * u;
-}
 
 // Rim, drifting arcs, inner fill, halo and click ripple, drawn on one flat quad per disc.
 const discFragment = /* glsl */ `
@@ -112,36 +98,6 @@ const sparkleFragment = /* glsl */ `
 		${outputChunks}
 	}
 `;
-
-/** A 4-point star with a soft core, drawn once for every glint. */
-function starTexture(): CanvasTexture {
-	const size = 128;
-	const c = document.createElement('canvas');
-	c.width = c.height = size;
-	const ctx = c.getContext('2d')!;
-	const mid = size / 2;
-	const core = ctx.createRadialGradient(mid, mid, 0, mid, mid, mid * 0.35);
-	core.addColorStop(0, 'rgba(255,255,255,1)');
-	core.addColorStop(1, 'rgba(255,255,255,0)');
-	ctx.fillStyle = core;
-	ctx.fillRect(0, 0, size, size);
-	ctx.globalCompositeOperation = 'lighter';
-	for (const [w, h] of [
-		[mid, 3],
-		[3, mid],
-	]) {
-		const g = ctx.createRadialGradient(mid, mid, 0, mid, mid, mid);
-		g.addColorStop(0, 'rgba(255,255,255,0.95)');
-		g.addColorStop(1, 'rgba(255,255,255,0)');
-		ctx.fillStyle = g;
-		ctx.beginPath();
-		ctx.ellipse(mid, mid, w, h, 0, 0, TAU);
-		ctx.fill();
-	}
-	const tex = new CanvasTexture(c);
-	tex.colorSpace = SRGBColorSpace;
-	return tex;
-}
 
 interface Sparkle {
 	angle: number;
