@@ -39,13 +39,14 @@ export const GALLERY = {
 		floorOpacity: 0.12,
 	},
 	spot: {
-		ringInner: 0.27,
-		ringOuter: 0.3,
+		radius: 0.32,
+		lift: 0.02, // hovers just above the floor
 		hitRadius: 0.5,
-		opacity: 0.35,
-		hoverOpacity: 0.85,
+		opacity: 0.4,
+		hoverOpacity: 0.65,
+		hideDistance: 1, // discs within this distance of the camera are hidden (incl. the one you're on)
 	},
-	// Scene neutrals derived from the site's dark tokens, plus the warm light tint.
+	// Scene neutrals derived from the site's dark tokens, the warm light tint, and the spot discs.
 	colors: {
 		background: '#0b0b0b',
 		wall: '#3a3a3a',
@@ -55,7 +56,7 @@ export const GALLERY = {
 		label: '#e6e2da',
 		labelText: '#161616',
 		pool: '#ffe6c2',
-		ring: '#f2f2f0',
+		spot: '#C998DF',
 	},
 	light: {
 		ambient: 0.5,

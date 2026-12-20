@@ -1,5 +1,6 @@
 import { Raycaster, Vector2, type Object3D } from 'three';
 import type { Spot } from '../../data/modelingGallery';
+import { GALLERY } from './config';
 import { createControls } from './controls';
 import { createGalleryScene } from './scene';
 
@@ -57,22 +58,26 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 		camera.position.x = controls.position.x;
 		camera.position.z = controls.position.z;
 		camera.updateMatrixWorld();
+		syncSpots();
 	}
 
-	// Spots: the ring you're standing on (or gliding toward) is hidden and can't be picked.
+	// Spots: the disc you're gliding toward, and any disc right under the camera (including the
+	// one you're standing on), is hidden and can't be picked.
 	const spotHandles = gallery.addSpots(opts.spots);
 	function syncSpots() {
-		spotHandles.forEach((h) => h.setVisible(h.spot.id !== currentSpotId));
+		const { x, z } = controls.position;
+		spotHandles.forEach((h) => {
+			const near = Math.hypot(h.spot.x - x, h.spot.z - z) < GALLERY.spot.hideDistance;
+			h.setVisible(h.spot.id !== currentSpotId && !near);
+		});
 	}
-	syncSpots();
 
 	const pickables: Pickable[] = spotHandles.map((h) => ({
 		object: h.hit,
-		enabled: () => h.spot.id !== currentSpotId,
+		enabled: () => h.visible,
 		setHover: h.setHover,
 		activate: () => {
 			currentSpotId = h.spot.id;
-			syncSpots();
 			controls.glideTo(h.spot);
 		},
 	}));

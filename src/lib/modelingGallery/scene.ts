@@ -9,7 +9,6 @@ import {
 	PerspectiveCamera,
 	PlaneGeometry,
 	PointLight,
-	RingGeometry,
 	Scene,
 	SRGBColorSpace,
 	WebGLRenderer,
@@ -124,33 +123,36 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 		return 2 * Math.atan(Math.tan((camera.fov * DEG) / 2) * camera.aspect);
 	}
 
-	/** Floor rings for the standing spots, each with a larger invisible disc as its tap target. */
+	/** Translucent floor discs for the standing spots, each with a larger invisible tap target. */
 	function addSpots(list: Spot[]) {
 		const { spot } = GALLERY;
-		const ringGeo = track.geometry(new RingGeometry(spot.ringInner, spot.ringOuter, 64));
+		const discGeo = track.geometry(new CircleGeometry(spot.radius, 64));
 		const hitGeo = track.geometry(new CircleGeometry(spot.hitRadius, 24));
 		const hitMat = track.material(new MeshBasicMaterial({ visible: false }));
 		return list.map((s) => {
 			const material = track.material(
 				new MeshBasicMaterial({
-					color: colors.ring,
+					color: colors.spot,
 					transparent: true,
 					opacity: spot.opacity,
 					depthWrite: false,
 					fog: false,
 				}),
 			);
-			const ring = new Mesh(ringGeo, material);
-			ring.rotation.x = -Math.PI / 2;
-			ring.position.set(s.x, 0.01, s.z);
+			const disc = new Mesh(discGeo, material);
+			disc.rotation.x = -Math.PI / 2;
+			disc.position.set(s.x, spot.lift, s.z);
 			const hit: Object3D = new Mesh(hitGeo, hitMat);
-			ring.add(hit);
-			scene.add(ring);
+			disc.add(hit);
+			scene.add(disc);
 			return {
 				spot: s,
 				hit,
+				get visible() {
+					return disc.visible;
+				},
 				setVisible(v: boolean) {
-					ring.visible = v;
+					disc.visible = v;
 				},
 				setHover(h: boolean) {
 					material.opacity = h ? spot.hoverOpacity : spot.opacity;
