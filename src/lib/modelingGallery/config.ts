@@ -35,17 +35,19 @@ export const GALLERY = {
 		brightness: 0.8, // plaques are unlit; this keeps them from glowing
 		hoverBrightness: 1,
 	},
-	// A quieter cousin of the disc glow on every frame. Never touches the art itself.
-	frameGlow: {
-		color: '#C998DF',
-		rim: { width: 0.006, intensity: 0.45 },
-		face: { intensity: 0.008 }, // faint glow across the frame's face; keep it near zero so frames stay black
-		halo: { radius: 0.12, intensity: 0.05, falloff: 0.035 },
-		arcs: { count: 2, intensity: 0.7, speed: 0.12 },
-		glitter: { cell: 0.016, density: 0.35, intensity: 0.85, tint: 0.3 }, // tint: 0 = white
-		glint: { size: 0.13, interval: [4, 9], duration: 0.45 },
-		shimmer: { amount: 0.1, speed: 0.3 },
-		hoverBrightness: 1.6,
+	// Black specks rising off each frame and twinkling, like the sparkles above the discs. They
+	// read as dark motes against the warm light pool. They leave from the top and outer sides only,
+	// so they never pass over the art.
+	frameSpecks: {
+		color: '#050505',
+		opacity: 0.9,
+		count: 14, // per frame on the high tier
+		lowCount: 7,
+		size: 0.016, // meters
+		rise: [0.12, 0.35],
+		drift: [0.02, 0.08], // outward, away from the frame and the wall
+		life: [1.6, 3.2], // seconds
+		twinkleHz: [1.2, 3.5],
 	},
 	// Warm pools of light on the wall behind each piece and on the floor in front of it.
 	pool: {

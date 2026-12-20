@@ -17,7 +17,7 @@ import {
 } from 'three';
 import type { Spot } from '../../data/modelingGallery';
 import { GALLERY } from './config';
-import { additive, noise1, outputChunks, outputPars, quadVertex, starTexture } from './glow';
+import { additive, noise1, outputChunks, outputPars, quadVertex, sparkleVertex, starTexture } from './glow';
 import type { GalleryScene } from './scene';
 
 const D = GALLERY.disc;
@@ -73,19 +73,6 @@ const glowFragment = /* glsl */ `
 	}
 `;
 
-// Sparkles: size-attenuated soft points; alpha 0 hides a point.
-const sparkleVertex = /* glsl */ `
-	attribute float aAlpha;
-	attribute float aSize;
-	uniform float uScale;
-	varying float vAlpha;
-	void main() {
-		vec4 mv = modelViewMatrix * vec4(position, 1.0);
-		gl_Position = projectionMatrix * mv;
-		gl_PointSize = aAlpha > 0.0 ? max(aSize * uScale / -mv.z, 1.5) : 0.0;
-		vAlpha = aAlpha;
-	}
-`;
 const sparkleFragment = /* glsl */ `
 	${outputPars}
 	uniform vec3 uColor;

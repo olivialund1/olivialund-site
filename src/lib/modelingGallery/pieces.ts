@@ -6,9 +6,10 @@ import {
 	MeshBasicMaterial,
 	MeshLambertMaterial,
 	PlaneGeometry,
+	BufferAttribute,
+	BufferGeometry,
+	Points,
 	SRGBColorSpace,
-	Sprite,
-	SpriteMaterial,
 	TextureLoader,
 	type Object3D,
 	type Scene,
@@ -18,18 +19,30 @@ import {
 } from 'three';
 import type { Piece } from '../../data/modelingGallery';
 import { GALLERY } from './config';
-import { additive, createFrameGlowMaterial, createPoolMaterial, noise1, starTexture } from './glow';
+import { createPoolMaterial, createSpeckMaterial } from './glow';
 import { parsePlaceholder, placeholderCanvas } from './placeholders';
 import { apothem, headingDir, wallHeading, type GalleryScene } from './scene';
 
 const A = GALLERY.art;
 const L = GALLERY.label;
 const P = GALLERY.pool;
-const FG = GALLERY.frameGlow;
+const S = GALLERY.frameSpecks;
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const SERIF = '"Times New Roman", Times, Georgia, serif';
 
 export type PieceTarget = 'piece' | 'label';
+
+interface Speck {
+	x: number;
+	y: number;
+	side: number; // -1 left edge, 1 right edge, 0 top edge
+	rise: number;
+	drift: number;
+	life: number;
+	age: number;
+	hz: number;
+	phase: number;
+}
 
 export interface PieceHandle {
 	piece: Piece;
@@ -123,8 +136,9 @@ export function createPieces(
 	const frameMat = track.material(new MeshLambertMaterial({ color: GALLERY.colors.frame }));
 	const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 	const loader = new TextureLoader();
-	const starTex = track.texture(starTexture());
+	const speckMat = track.material(createSpeckMaterial(S.color, S.opacity));
 	let motion = true;
+	let specksPerFrame: number = S.count;
 	let time = 0;
 
 	const items = pieces.map((piece) => {
@@ -155,26 +169,15 @@ export function createPieces(
 		const floorPoolMat = track.material(createPoolMaterial(GALLERY.colors.pool, P.floorIntensity));
 		const floorPool = new Mesh(unitPlane, floorPoolMat);
 		floorPool.rotation.x = -Math.PI / 2;
-		const glowMat = track.material(createFrameGlowMaterial(FG.color, FG.glitter.tint));
-		const gu = glowMat.uniforms;
-		gu.uRimW.value = FG.rim.width;
-		gu.uRimI.value = FG.rim.intensity;
-		gu.uFaceI.value = FG.face.intensity;
-		gu.uHaloI.value = FG.halo.intensity;
-		gu.uHaloFall.value = FG.halo.falloff;
-		gu.uArcN.value = FG.arcs.count;
-		gu.uArcI.value = FG.arcs.intensity;
-		gu.uArcSpeed.value = FG.arcs.speed;
-		gu.uCell.value = FG.glitter.cell;
-		gu.uDensity.value = FG.glitter.density;
-		gu.uGlitterI.value = FG.glitter.intensity;
-		const glow = new Mesh(unitPlane, glowMat);
-		const glint = new Sprite(
-			track.material(new SpriteMaterial({ map: starTex, color: gu.uSparkColor.value, fog: false, ...additive })),
-		);
-		glint.visible = false;
-		group.add(wallPool, floorPool, frame, art, glow, plaque, glint);
-		// Frame geometry from the last layout, for placing glints.
+		// Black specks rising off the frame, in the group's local space.
+		const speckGeo = track.geometry(new BufferGeometry());
+		speckGeo.setAttribute('position', new BufferAttribute(new Float32Array(S.count * 3), 3));
+		speckGeo.setAttribute('aAlpha', new BufferAttribute(new Float32Array(S.count), 1));
+		speckGeo.setAttribute('aSize', new BufferAttribute(new Float32Array(S.count), 1));
+		const specks = new Points(speckGeo, speckMat);
+		specks.frustumCulled = false;
+		group.add(wallPool, floorPool, frame, art, plaque, specks);
+		// Frame geometry from the last layout, for spawning specks.
 		const dims = { x: 0, fw: 0, fh: 0 };
 
 		function layout(aspect: number) {
@@ -198,16 +201,8 @@ export function createPieces(
 			frame.scale.set(fw, fh, 1);
 			frame.position.set(frameX, A.centerHeight, A.frameDepth / 2);
 			Object.assign(dims, { x: frameX, fw, fh });
-			const quad = [fw + FG.halo.radius * 2, fh + FG.halo.radius * 2];
-			gu.uQuad.value = quad;
-			gu.uFrame.value = [fw / 2, fh / 2];
-			// The glow sits between the frame face and the art, with its cut-out a little smaller
-			// than the art, so the art's antialiased edge covers the seam.
-			gu.uArt.value = [w / 2 - 0.005, h / 2 - 0.005];
-			glow.scale.set(quad[0], quad[1], 1);
-			glow.position.set(frameX, A.centerHeight, A.frameDepth + 0.0015);
 			art.scale.set(w, h, 1);
-			art.position.set(frameX, A.centerHeight, A.frameDepth + 0.003);
+			art.position.set(frameX, A.centerHeight, A.frameDepth + 0.001);
 			plaque.position.set(total / 2 - L.width / 2, L.centerHeight, 0.006);
 			wallPool.scale.set(total + P.marginX, fh + P.marginY, 1);
 			wallPool.position.set(0, A.centerHeight + P.lift, 0.004);
@@ -251,12 +246,9 @@ export function createPieces(
 			labelMat,
 			wallPoolMat: wallPoolMat as ShaderMaterial,
 			floorPoolMat: floorPoolMat as ShaderMaterial,
-			glowMat,
-			glint,
+			specks,
 			dims,
-			seed: Math.random() * 100,
-			nextGlint: rand(FG.glint.interval[0], FG.glint.interval[1]),
-			glintAge: -1,
+			speckState: Array.from({ length: S.count }, () => ({} as Speck)),
 			hoverPiece: 0,
 			hoverPieceTarget: 0,
 			hoverLabel: 0,
@@ -264,8 +256,14 @@ export function createPieces(
 		};
 	});
 
-	/** Eases hover feedback. Returns true while still easing. */
-	function update(dt: number): boolean {
+	for (const it of items) for (const sp of it.speckState) spawn(sp, it.dims, true);
+
+	/**
+	 * Eases hover feedback and moves the specks. `pointScale` converts a speck's size in meters to
+	 * pixels at 1m. Returns true while hover is still easing.
+	 */
+	function update(dt: number, pointScale: number): boolean {
+		speckMat.uniforms.uScale.value = pointScale;
 		const rate = motion ? 1 - Math.exp(-dt / (P.hoverEaseMs / 1000 / 3)) : 1;
 		if (motion) time += dt;
 		let busy = false;
@@ -283,48 +281,59 @@ export function createPieces(
 			it.floorPoolMat.uniforms.uIntensity.value = P.floorIntensity * (pool / P.intensity);
 			if (it.piece.kind === 'photo') it.artMat.color.setScalar(1 + (A.hoverBrightness - 1) * it.hoverPiece);
 			it.labelMat.color.setScalar(L.brightness + (L.hoverBrightness - L.brightness) * it.hoverLabel);
-			updateGlow(it, dt);
+			updateSpecks(it, dt);
 		}
 		return busy;
 	}
 
-	function updateGlow(it: (typeof items)[number], dt: number) {
-		const shimmer = motion
-			? 1 + FG.shimmer.amount * (2 * noise1(time * FG.shimmer.speed + it.seed) - 1)
-			: 1;
-		const gu = it.glowMat.uniforms;
-		gu.uTime.value = time;
-		gu.uBrightness.value = shimmer * (1 + (FG.hoverBrightness - 1) * it.hoverPiece);
+	// Specks leave from the top edge or the outer sides (never the bottom, so they can't drift over
+	// the art), then rise and move outward while fading and twinkling.
+	function spawn(sp: Speck, dims: { x: number; fw: number; fh: number }, staggered: boolean) {
+		const { fw, fh } = dims;
+		const t = Math.random() * (fw + fh);
+		if (t < fw) {
+			sp.x = t - fw / 2;
+			sp.y = fh / 2;
+			sp.side = 0;
+		} else {
+			sp.side = Math.random() < 0.5 ? -1 : 1;
+			sp.x = (sp.side * fw) / 2;
+			sp.y = fh / 2 - (t - fw);
+		}
+		sp.x += dims.x;
+		sp.y += A.centerHeight;
+		sp.rise = rand(S.rise[0], S.rise[1]);
+		sp.drift = rand(S.drift[0], S.drift[1]);
+		sp.life = rand(S.life[0], S.life[1]);
+		sp.age = staggered ? Math.random() * sp.life : 0;
+		sp.hz = rand(S.twinkleHz[0], S.twinkleHz[1]);
+		sp.phase = Math.random() * Math.PI * 2;
+	}
 
-		// An occasional 4-point star somewhere along the frame's outer edge.
-		if (!motion) {
-			it.glint.visible = false;
-			return;
-		}
-		it.nextGlint -= dt;
-		if (it.nextGlint <= 0 && it.glintAge < 0) {
-			it.glintAge = 0;
-			const { x, fw, fh } = it.dims;
-			const t = Math.random() * 2 * (fw + fh);
-			const [gx, gy] =
-				t < fw ? [t - fw / 2, fh / 2] : t < fw + fh ? [fw / 2, fh / 2 - (t - fw)] : t < 2 * fw + fh ? [fw / 2 - (t - fw - fh), -fh / 2] : [-fw / 2, -fh / 2 + (t - 2 * fw - fh)];
-			it.glint.position.set(x + gx, A.centerHeight + gy, A.frameDepth + 0.01);
-			it.glint.material.rotation = rand(-0.3, 0.3);
-		}
-		if (it.glintAge >= 0) {
-			it.glintAge += dt;
-			const t = it.glintAge / FG.glint.duration;
-			if (t >= 1) {
-				it.glintAge = -1;
-				it.nextGlint = rand(FG.glint.interval[0], FG.glint.interval[1]);
-				it.glint.visible = false;
-			} else {
-				const env = t < 0.15 ? t / 0.15 : Math.exp(-(t - 0.15) * 5);
-				it.glint.visible = true;
-				it.glint.scale.setScalar(FG.glint.size * (0.5 + 0.5 * env));
-				it.glint.material.opacity = env;
+	function updateSpecks(it: (typeof items)[number], dt: number) {
+		it.specks.visible = motion;
+		if (!motion) return;
+		const geo = it.specks.geometry;
+		const pos = geo.getAttribute('position').array as Float32Array;
+		const alpha = geo.getAttribute('aAlpha').array as Float32Array;
+		const size = geo.getAttribute('aSize').array as Float32Array;
+		it.speckState.forEach((sp, i) => {
+			if (i >= specksPerFrame) {
+				alpha[i] = 0;
+				return;
 			}
-		}
+			sp.age += dt;
+			if (sp.age >= sp.life) spawn(sp, it.dims, false);
+			const a = sp.age / sp.life;
+			const out = sp.drift * a;
+			pos[i * 3] = sp.x + sp.side * out;
+			pos[i * 3 + 1] = sp.y + sp.rise * (1 - (1 - a) * (1 - a));
+			pos[i * 3 + 2] = A.frameDepth + 0.01 + out;
+			const spike = Math.pow(0.5 + 0.5 * Math.sin(Math.PI * 2 * sp.hz * time + sp.phase), 12);
+			alpha[i] = Math.min(a / 0.12, 1) * Math.pow(1 - a, 1.3) * (0.35 + 0.65 * spike);
+			size[i] = S.size * (0.75 + 0.5 * spike);
+		});
+		for (const name of ['position', 'aAlpha', 'aSize']) geo.getAttribute(name).needsUpdate = true;
 	}
 
 	const handles: PieceHandle[] = items.flatMap((it) => [
@@ -351,6 +360,9 @@ export function createPieces(
 		update,
 		setMotion(value: boolean) {
 			motion = value;
+		},
+		setQuality(tier: 'high' | 'low') {
+			specksPerFrame = tier === 'high' ? S.count : S.lowCount;
 		},
 	};
 }

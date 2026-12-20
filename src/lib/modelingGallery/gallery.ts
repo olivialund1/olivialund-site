@@ -65,7 +65,7 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 		const moving = controls.update(dt);
 		applyCamera();
 		const discsBusy = discs.update(dt, camera, canvas.height);
-		const piecesBusy = pieces.update(dt);
+		const piecesBusy = pieces.update(dt, camera.projectionMatrix.elements[5] * canvas.height * 0.5);
 		// The camera may have moved under a still mouse, so re-pick before drawing.
 		if (mouse) updateHover();
 		gallery.render();
@@ -98,6 +98,7 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 	function setQuality(tier: Quality) {
 		quality = tier;
 		discs.setQuality(tier);
+		pieces.setQuality(tier);
 		canvas.dataset.quality = tier;
 	}
 
@@ -127,10 +128,10 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 	// Discs: the one you're standing on (or gliding to) can't be picked; it fades out as you near it.
 	const discs = createDiscs(gallery.scene, gallery.track, opts.spots);
 	discs.setMotion(!reducedMotion);
-	setQuality(quality);
 
 	const pieces = createPieces(gallery.scene, gallery.track, gallery.renderer, opts.pieces, requestRender);
 	pieces.setMotion(!reducedMotion);
+	setQuality(quality);
 
 	const pickables: Pickable[] = [
 		...discs.handles.map((h) => ({
@@ -246,6 +247,7 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 		reducedMotion = e.matches;
 		discs.setMotion(!reducedMotion);
 		pieces.setMotion(!reducedMotion);
+	setQuality(quality);
 		resetMeasure();
 		requestRender();
 	}

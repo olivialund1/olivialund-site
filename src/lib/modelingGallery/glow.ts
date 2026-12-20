@@ -1,4 +1,4 @@
-import { AdditiveBlending, CanvasTexture, Color, ShaderMaterial, SRGBColorSpace } from 'three';
+import { AdditiveBlending, CanvasTexture, Color, NormalBlending, ShaderMaterial, SRGBColorSpace } from 'three';
 
 const TAU = Math.PI * 2;
 
@@ -100,82 +100,42 @@ export function starTexture(): CanvasTexture {
 	return tex;
 }
 
-// Frame glow: a rim along the frame's outer edge with a highlight drifting round it, a faint
-// halo outside, a whisper of glow on the frame face, and glitter points twinkling on the face.
-// It sits just behind the art and outputs nothing under it, so essay fills keep their exact hex.
-const frameFragment = /* glsl */ `
-	${outputPars}
-	uniform vec3 uColor, uSparkColor;
-	uniform vec2 uQuad, uFrame, uArt; // full quad size, frame and art half-sizes (m)
-	uniform float uTime, uBrightness, uRimW, uRimI, uFaceI, uHaloI, uHaloFall;
-	uniform float uArcN, uArcI, uArcSpeed, uCell, uDensity, uGlitterI;
-	varying vec2 vP;
-	float sdBox(vec2 p, vec2 b) {
-		vec2 d = abs(p) - b;
-		return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
-	}
-	float hash2(vec2 p) {
-		return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-	}
+// Size-attenuated points; aAlpha 0 hides a point. Shared by the disc sparkles and frame specks.
+export const sparkleVertex = /* glsl */ `
+	attribute float aAlpha;
+	attribute float aSize;
+	uniform float uScale;
+	varying float vAlpha;
 	void main() {
-		vec2 p = vP * uQuad;
-		if (sdBox(p, uArt) < 0.0) {
-			gl_FragColor = vec4(0.0);
-			return;
-		}
-		float dOut = sdBox(p, uFrame);
-		float k = dOut / uRimW;
-		float rim = exp(-k * k);
-		float th = atan(p.y / uFrame.y, p.x / uFrame.x);
-		float arcs = uArcI * pow(0.5 + 0.5 * sin(uArcN * (th - uTime * uArcSpeed)), 10.0);
-		float edgeFade = 1.0 - smoothstep(0.8, 1.0, max(abs(vP.x), abs(vP.y)) * 2.0);
-		float face = step(dOut, 0.0);
-		float halo = uHaloI * exp(-max(dOut, 0.0) / uHaloFall) * edgeFade * (1.0 - face);
-
-		vec2 g = p / uCell;
-		vec2 cell = floor(g);
-		vec2 f = fract(g) - 0.5;
-		float glitter = 0.0;
-		if (hash2(cell) < uDensity) {
-			float phase = hash2(cell + 7.3) * 6.2832;
-			float rate = 1.0 + 2.5 * hash2(cell + 3.1);
-			float tw = pow(max(0.0, sin(uTime * rate + phase)), 24.0);
-			vec2 o = (vec2(hash2(cell + 1.7), hash2(cell + 5.9)) - 0.5) * 0.5;
-			float dd = length(f - o);
-			glitter = tw * exp(-dd * dd * 60.0);
-		}
-
-		vec3 col = uColor * (rim * (uRimI + arcs) + halo + face * uFaceI) + uSparkColor * glitter * face * uGlitterI;
-		gl_FragColor = vec4(col * uBrightness, 1.0);
-		${outputChunks}
+		vec4 mv = modelViewMatrix * vec4(position, 1.0);
+		gl_Position = projectionMatrix * mv;
+		gl_PointSize = aAlpha > 0.0 ? max(aSize * uScale / -mv.z, 1.5) : 0.0;
+		vAlpha = aAlpha;
 	}
 `;
 
-export function createFrameGlowMaterial(color: string, sparkTint: number) {
-	const base = new Color(color);
+// Dark specks: soft round points drawn with normal blending, since black can't be added.
+const speckFragment = /* glsl */ `
+	uniform vec3 uColor;
+	uniform float uOpacity;
+	varying float vAlpha;
+	void main() {
+		vec2 c = gl_PointCoord * 2.0 - 1.0;
+		float a = (1.0 - smoothstep(0.25, 1.0, dot(c, c))) * vAlpha * uOpacity;
+		if (a < 0.003) discard;
+		gl_FragColor = vec4(uColor, a);
+		#include <colorspace_fragment>
+	}
+`;
+
+export function createSpeckMaterial(color: string, opacity: number) {
 	return new ShaderMaterial({
-		uniforms: {
-			uColor: { value: base },
-			uSparkColor: { value: new Color(0xffffff).lerp(base, sparkTint) },
-			uQuad: { value: [1, 1] },
-			uFrame: { value: [0.5, 0.5] },
-			uArt: { value: [0.4, 0.4] },
-			uTime: { value: 0 },
-			uBrightness: { value: 1 },
-			uRimW: { value: 0 },
-			uRimI: { value: 0 },
-			uFaceI: { value: 0 },
-			uHaloI: { value: 0 },
-			uHaloFall: { value: 1 },
-			uArcN: { value: 0 },
-			uArcI: { value: 0 },
-			uArcSpeed: { value: 0 },
-			uCell: { value: 1 },
-			uDensity: { value: 0 },
-			uGlitterI: { value: 0 },
-		},
-		vertexShader: quadVertex,
-		fragmentShader: frameFragment,
-		...additive,
+		uniforms: { uColor: { value: new Color(color) }, uOpacity: { value: opacity }, uScale: { value: 1 } },
+		vertexShader: sparkleVertex,
+		fragmentShader: speckFragment,
+		transparent: true,
+		depthWrite: false,
+		blending: NormalBlending,
+		toneMapped: false,
 	});
 }
