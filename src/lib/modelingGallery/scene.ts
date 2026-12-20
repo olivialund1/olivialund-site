@@ -2,20 +2,23 @@ import {
 	AmbientLight,
 	CircleGeometry,
 	Color,
-	DoubleSide,
 	Fog,
 	Mesh,
+	MeshBasicMaterial,
 	MeshLambertMaterial,
 	PerspectiveCamera,
 	PlaneGeometry,
 	PointLight,
+	RingGeometry,
 	Scene,
 	SRGBColorSpace,
 	WebGLRenderer,
 	type BufferGeometry,
 	type Material,
+	type Object3D,
 	type Texture,
 } from 'three';
+import type { Spot } from '../../data/modelingGallery';
 import { GALLERY } from './config';
 
 const DEG = Math.PI / 180;
@@ -94,15 +97,14 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 		scene.add(wall);
 	}
 
-	// Floor and ceiling are oversized discs; the walls hide everything past the corners.
-	const discGeo = track.geometry(new CircleGeometry(room.radius + 0.5, 48));
-	const floor = new Mesh(discGeo, track.material(new MeshLambertMaterial({ color: colors.floor })));
+	// Floor and ceiling are oversized squares; the walls hide everything past the corners.
+	// Keep their vertices far from the camera: triangles with a vertex right under the eye
+	// (e.g. a disc's center) get broken depth and draw over the walls.
+	const slabGeo = track.geometry(new PlaneGeometry((room.radius + 1) * 2, (room.radius + 1) * 2));
+	const floor = new Mesh(slabGeo, track.material(new MeshLambertMaterial({ color: colors.floor })));
 	floor.rotation.x = -Math.PI / 2;
 	scene.add(floor);
-	const ceiling = new Mesh(
-		discGeo,
-		track.material(new MeshLambertMaterial({ color: colors.ceiling, side: DoubleSide })),
-	);
+	const ceiling = new Mesh(slabGeo, track.material(new MeshLambertMaterial({ color: colors.ceiling })));
 	ceiling.rotation.x = Math.PI / 2;
 	ceiling.position.y = room.wallHeight;
 	scene.add(ceiling);
@@ -112,14 +114,49 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 		// Keep the horizontal FOV at least minHFov on narrow (portrait) screens.
 		const minV = 2 * Math.atan(Math.tan((cam.minHFov * DEG) / 2) / aspect);
 		camera.fov = Math.max(cam.baseVFov * DEG, minV) / DEG;
-		camera.aspect = aspect;
-		camera.updateProjectionMatrix();
+		// setViewOffset sets the aspect from its full size and updates the projection.
+		camera.setViewOffset(width, height, 0, cam.horizonShift * height, width, height);
 		renderer.setSize(width, height, false);
 	}
 
 	/** Horizontal field of view in radians, for mapping drag pixels to yaw. */
 	function horizontalFov(): number {
 		return 2 * Math.atan(Math.tan((camera.fov * DEG) / 2) * camera.aspect);
+	}
+
+	/** Floor rings for the standing spots, each with a larger invisible disc as its tap target. */
+	function addSpots(list: Spot[]) {
+		const { spot } = GALLERY;
+		const ringGeo = track.geometry(new RingGeometry(spot.ringInner, spot.ringOuter, 64));
+		const hitGeo = track.geometry(new CircleGeometry(spot.hitRadius, 24));
+		const hitMat = track.material(new MeshBasicMaterial({ visible: false }));
+		return list.map((s) => {
+			const material = track.material(
+				new MeshBasicMaterial({
+					color: colors.ring,
+					transparent: true,
+					opacity: spot.opacity,
+					depthWrite: false,
+					fog: false,
+				}),
+			);
+			const ring = new Mesh(ringGeo, material);
+			ring.rotation.x = -Math.PI / 2;
+			ring.position.set(s.x, 0.01, s.z);
+			const hit: Object3D = new Mesh(hitGeo, hitMat);
+			ring.add(hit);
+			scene.add(ring);
+			return {
+				spot: s,
+				hit,
+				setVisible(v: boolean) {
+					ring.visible = v;
+				},
+				setHover(h: boolean) {
+					material.opacity = h ? spot.hoverOpacity : spot.opacity;
+				},
+			};
+		});
 	}
 
 	function render() {
@@ -134,5 +171,5 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 		renderer.forceContextLoss();
 	}
 
-	return { renderer, scene, camera, track, resize, horizontalFov, render, dispose };
+	return { renderer, scene, camera, track, resize, horizontalFov, addSpots, render, dispose };
 }

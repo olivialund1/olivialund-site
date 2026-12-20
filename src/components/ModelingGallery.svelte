@@ -1,23 +1,19 @@
 <script>
 	import { onDestroy, onMount } from 'svelte';
+	import { spots, startHeading, startSpotId } from '../data/modelingGallery';
 	import { mountGallery } from '../lib/modelingGallery/gallery';
 
 	let canvasEl;
 	let gallery = null;
 
-	function teardown() {
-		gallery?.dispose();
-		gallery = null;
-	}
-
 	onMount(() => {
-		gallery = mountGallery(canvasEl, { startHeading: 0 });
-		window.addEventListener('pagehide', teardown);
+		gallery = mountGallery(canvasEl, { spots, startSpotId, startHeading });
 	});
 
+	// No View Transitions on this site, so unmount (and full navigation) is the only teardown needed.
 	onDestroy(() => {
-		if (typeof window !== 'undefined') window.removeEventListener('pagehide', teardown);
-		teardown();
+		gallery?.dispose();
+		gallery = null;
 	});
 </script>
 

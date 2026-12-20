@@ -9,6 +9,9 @@ export const GALLERY = {
 		height: 1.6,
 		baseVFov: 55, // used as-is on landscape screens
 		minHFov: 60, // portrait screens widen vertical FOV to keep at least this much horizontally
+		// Lens shift: the horizon sits this fraction of the viewport height above center, so more
+		// floor (and its spots) is in view without tilting the camera.
+		horizonShift: 0.1,
 		near: 0.05,
 		far: 40,
 	},
