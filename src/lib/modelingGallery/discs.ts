@@ -1,5 +1,4 @@
 import {
-	AdditiveBlending,
 	BufferAttribute,
 	BufferGeometry,
 	CanvasTexture,
@@ -20,6 +19,7 @@ import {
 } from 'three';
 import type { Spot } from '../../data/modelingGallery';
 import { GALLERY } from './config';
+import { additive, outputChunks, outputPars, quadVertex } from './glow';
 import type { GalleryScene } from './scene';
 
 const D = GALLERY.disc;
@@ -43,26 +43,7 @@ function noise1(x: number): number {
 	return hash(i) * (1 - u) + hash(i + 1) * u;
 }
 
-// Convert to output color space, then dither only where there's glow, so the additive quads
-// don't band and their empty corners stay exactly black.
-const outputPars = /* glsl */ `
-	float ditherNoise(vec2 p) {
-		return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-	}
-`;
-const outputChunks = /* glsl */ `
-	#include <colorspace_fragment>
-	gl_FragColor.rgb += ditherNoise(gl_FragCoord.xy) / 255.0 * step(0.004, max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)));
-`;
-
 // Rim, drifting arcs, inner fill, halo and click ripple, drawn on one flat quad per disc.
-const discVertex = /* glsl */ `
-	varying vec2 vP;
-	void main() {
-		vP = position.xy;
-		gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-	}
-`;
 const discFragment = /* glsl */ `
 	${outputPars}
 	uniform vec3 uColor;
@@ -194,8 +175,6 @@ export function createDiscs(scene: Scene, track: GalleryScene['track'], spots: S
 	const hitMat = track.material(new MeshBasicMaterial({ visible: false }));
 	const starTex = track.texture(starTexture());
 
-	const additive = { transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false };
-
 	let motion = true; // false under prefers-reduced-motion: static glow, no bob/sparkles/glints
 	let sparklesPerDisc: number = D.sparkles.count;
 	let time = 0;
@@ -219,7 +198,7 @@ export function createDiscs(scene: Scene, track: GalleryScene['track'], spots: S
 			uRippleDist: { value: D.ripple.distance },
 		};
 		const discMat = track.material(
-			new ShaderMaterial({ uniforms, vertexShader: discVertex, fragmentShader: discFragment, ...additive }),
+			new ShaderMaterial({ uniforms, vertexShader: quadVertex, fragmentShader: discFragment, ...additive }),
 		);
 		const glowUniforms = {
 			uColor: { value: color },
@@ -230,7 +209,7 @@ export function createDiscs(scene: Scene, track: GalleryScene['track'], spots: S
 		const glowMat = track.material(
 			new ShaderMaterial({
 				uniforms: glowUniforms,
-				vertexShader: discVertex,
+				vertexShader: quadVertex,
 				fragmentShader: glowFragment,
 				...additive,
 			}),

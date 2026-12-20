@@ -15,28 +15,36 @@ export const GALLERY = {
 		near: 0.05,
 		far: 40,
 	},
+	// Each wall holds one frame with its label to the right; the pair is centered on the wall.
 	art: {
 		centerHeight: 1.5,
-		maxWidth: 1.4,
-		maxHeight: 1.7,
+		maxWidth: 1.3, // photo frames fit inside this box at the cover's aspect
+		maxHeight: 1.5,
 		essayAspect: 0.77, // width / height of an essay frame
+		essayHeight: 1.2,
 		frameBorder: 0.05,
 		frameDepth: 0.04,
-		offsetX: -0.2, // frame sits a little left of wall center to make room for the label
+		hoverBrightness: 1.08, // photos only; essay fills always stay their exact hex
+		maxTextureSize: 1024,
 	},
 	label: {
 		width: 0.34,
 		height: 0.22,
 		gap: 0.28, // between frame edge and label
 		centerHeight: 1.25,
+		brightness: 0.8, // plaques are unlit; this keeps them from glowing
+		hoverBrightness: 1,
 	},
+	// Warm pools of light on the wall behind each piece and on the floor in front of it.
 	pool: {
-		widthScale: 2.1, // relative to the frame + label group
-		heightScale: 1.9,
-		lift: 0.15, // pool center sits slightly above the art center
-		opacity: 0.55,
-		hoverOpacity: 0.8,
-		floorOpacity: 0.12,
+		marginX: 0.9, // wall pool width = frame + label + this
+		marginY: 1.7, // wall pool height = frame + this
+		lift: 0.15, // pool center sits slightly above the art center (m)
+		intensity: 0.32,
+		hoverIntensity: 0.48,
+		floorDepth: 1.6, // floor pool depth out from the wall
+		floorIntensity: 0.08,
+		hoverEaseMs: 150,
 	},
 	// Floating spot discs. All layers blend additively; intensities multiply disc.color.
 	disc: {

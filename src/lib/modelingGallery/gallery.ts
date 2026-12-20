@@ -1,8 +1,9 @@
 import { Raycaster, Vector2, type Object3D } from 'three';
-import type { Spot } from '../../data/modelingGallery';
+import type { Piece, Spot } from '../../data/modelingGallery';
 import { GALLERY } from './config';
 import { createControls } from './controls';
 import { createDiscs } from './discs';
+import { createPieces, type PieceTarget } from './pieces';
 import { createGalleryScene } from './scene';
 
 const DEG = Math.PI / 180;
@@ -11,10 +12,13 @@ export type Quality = 'high' | 'low';
 
 export interface MountOptions {
 	spots: Spot[];
+	pieces: Piece[];
 	startSpotId: string;
 	startHeading: number; // degrees
 	/** Force a tier (from ?quality=); otherwise start high and measure. */
 	quality?: Quality;
+	/** A piece or its wall label was clicked. */
+	onOpen?: (target: PieceTarget, pieceId: string) => void;
 }
 
 /** Something in the scene that can be hovered and clicked. */
@@ -61,11 +65,12 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 		const moving = controls.update(dt);
 		applyCamera();
 		const discsBusy = discs.update(dt, camera, canvas.height);
+		const piecesBusy = pieces.update(dt);
 		// The camera may have moved under a still mouse, so re-pick before drawing.
 		if (mouse) updateHover();
 		gallery.render();
 		measure(time);
-		if (looping() || moving || discsBusy) {
+		if (looping() || moving || discsBusy || piecesBusy) {
 			lastTime = time;
 			requestRender();
 		} else {
@@ -124,16 +129,27 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 	discs.setMotion(!reducedMotion);
 	setQuality(quality);
 
-	const pickables: Pickable[] = discs.handles.map((h) => ({
-		object: h.hit,
-		enabled: () => h.spot.id !== currentSpotId && h.fade > 0.5,
-		setHover: h.setHover,
-		activate: () => {
-			h.ripple();
-			currentSpotId = h.spot.id;
-			controls.glideTo(h.spot);
-		},
-	}));
+	const pieces = createPieces(gallery.scene, gallery.track, gallery.renderer, opts.pieces, requestRender);
+	pieces.setMotion(!reducedMotion);
+
+	const pickables: Pickable[] = [
+		...discs.handles.map((h) => ({
+			object: h.hit,
+			enabled: () => h.spot.id !== currentSpotId && h.fade > 0.5,
+			setHover: h.setHover,
+			activate: () => {
+				h.ripple();
+				currentSpotId = h.spot.id;
+				controls.glideTo(h.spot);
+			},
+		})),
+		...pieces.handles.map((h) => ({
+			object: h.object,
+			enabled: () => true,
+			setHover: h.setHover,
+			activate: () => opts.onOpen?.(h.target, h.piece.id),
+		})),
+	];
 
 	// Picking
 	const raycaster = new Raycaster();
@@ -229,6 +245,7 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 	function onMotionChange(e: MediaQueryListEvent) {
 		reducedMotion = e.matches;
 		discs.setMotion(!reducedMotion);
+		pieces.setMotion(!reducedMotion);
 		resetMeasure();
 		requestRender();
 	}

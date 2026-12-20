@@ -1,6 +1,6 @@
 <script>
 	import { onDestroy, onMount } from 'svelte';
-	import { spots, startHeading, startSpotId } from '../data/modelingGallery';
+	import { pieces, spots, startHeading, startSpotId } from '../data/modelingGallery';
 	import { mountGallery } from '../lib/modelingGallery/gallery';
 
 	let canvasEl;
@@ -10,7 +10,15 @@
 		// ?quality=high|low forces a tier for testing; otherwise the gallery measures and picks.
 		const param = new URLSearchParams(window.location.search).get('quality');
 		const quality = param === 'high' || param === 'low' ? param : undefined;
-		gallery = mountGallery(canvasEl, { spots, startSpotId, startHeading, quality });
+		gallery = mountGallery(canvasEl, {
+			spots,
+			pieces,
+			startSpotId,
+			startHeading,
+			quality,
+			// Overlays arrive in the next step; until then, clicks are just logged.
+			onOpen: (target, id) => console.info(`[gallery] open ${target}: ${id}`),
+		});
 	});
 
 	// No View Transitions on this site, so unmount (and full navigation) is the only teardown needed.
