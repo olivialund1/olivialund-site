@@ -173,7 +173,7 @@ export function createPieces(
 		const plaque = new Mesh(unitPlane, labelMat);
 		plaque.scale.set(L.width, L.height, 1);
 
-		const wallPoolMat = track.material(createPoolMaterial(GALLERY.colors.pool, P.intensity, 0.12));
+		const wallPoolMat = track.material(createPoolMaterial(GALLERY.colors.pool, P.intensity, P.topBias));
 		const wallPool = new Mesh(unitPlane, wallPoolMat);
 		const floorPoolMat = track.material(createPoolMaterial(GALLERY.colors.pool, P.floorIntensity));
 		const floorPool = new Mesh(unitPlane, floorPoolMat);
@@ -206,18 +206,18 @@ export function createPieces(
 			}
 			const fw = w + A.frameBorder * 2;
 			const fh = h + A.frameBorder * 2;
-			const total = fw + L.gap + L.width;
-			const frameX = -total / 2 + fw / 2;
+			// The frame is centered in the slot, so the ceiling fixture and its pool land on it.
+			const frameX = 0;
 			frame.scale.set(fw, fh, 1);
 			frame.position.set(frameX, A.centerHeight, A.frameDepth / 2);
 			Object.assign(dims, { x: frameX, fw, fh });
 			art.scale.set(w, h, 1);
 			art.position.set(frameX, A.centerHeight, A.frameDepth + 0.001);
-			plaque.position.set(total / 2 - L.width / 2, L.centerHeight, 0.006);
-			wallPool.scale.set(total + P.marginX, fh + P.marginY, 1);
-			wallPool.position.set(0, A.centerHeight + P.lift, 0.004);
-			floorPool.scale.set(total + P.marginX * 0.6, P.floorDepth, 1);
-			floorPool.position.set(0, 0.003, P.floorDepth / 2);
+			plaque.position.set(fw / 2 + L.gap + L.width / 2, L.centerHeight, 0.006);
+			wallPool.scale.set(fw + P.marginX, fh + P.marginY, 1);
+			wallPool.position.set(frameX, A.centerHeight + P.lift, 0.004);
+			floorPool.scale.set(fw + P.marginX, P.floorDepth, 1);
+			floorPool.position.set(frameX, 0.003, P.floorDepth / 2);
 		}
 
 		function useTexture(tex: Texture) {

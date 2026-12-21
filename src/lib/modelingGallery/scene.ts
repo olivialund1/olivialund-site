@@ -233,7 +233,7 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 	for (const s of slots) {
 		const body = new Mesh(bodyGeo, metalMat);
 		body.position.set(s.x + s.nx * C.trackInset, H - trackH - 0.02, s.z + s.nz * C.trackInset);
-		body.lookAt(aim.set(s.x, GALLERY.art.centerHeight + 0.4, s.z));
+		body.lookAt(aim.set(s.x, GALLERY.art.centerHeight, s.z));
 		body.add(new Mesh(lensGeo, lensMat));
 		scene.add(body);
 	}

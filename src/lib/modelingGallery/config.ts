@@ -58,7 +58,7 @@ export const GALLERY = {
 		near: 0.05,
 		far: 40,
 	},
-	// Each wall holds one frame with its label to the right; the pair is centered on the wall.
+	// Each frame is centered in its wall slot, with its label hanging to the right.
 	art: {
 		centerHeight: 1.5,
 		maxWidth: 1.3, // photo frames fit inside this box at the cover's aspect
@@ -93,10 +93,12 @@ export const GALLERY = {
 		twinkleHz: [1.2, 3.5],
 	},
 	// Pools of light on the wall behind each piece and on the floor in front of it.
+	// Pools are centered on the painting (not the painting + label).
 	pool: {
-		marginX: 0.9, // wall pool width = frame + label + this
-		marginY: 1.7, // wall pool height = frame + this
-		lift: 0.15, // pool center sits slightly above the art center (m)
+		marginX: 1.1, // wall pool width = frame + this
+		marginY: 1.3, // wall pool height = frame + this
+		lift: 0, // pool center above the art center (m)
+		topBias: 0, // raise the brightest point (fraction of the pool's half-height); 0 centers it on the art
 		intensity: 0.32,
 		hoverIntensity: 0.48,
 		floorDepth: 1.6, // floor pool depth out from the wall
