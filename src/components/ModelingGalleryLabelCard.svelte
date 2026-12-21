@@ -12,7 +12,8 @@
 </script>
 
 <Dialog labelledby={titleId} {returnFocus} {onClose}>
-	<article class="label-card">
+	<!-- Also picks up the site's .label (mono capitals): the look we want for the card. -->
+	<article class="label">
 		<h2 id={titleId}>{piece.title}</h2>
 		{#if meta}<p class="meta">{meta}</p>{/if}
 		{#if piece.credits?.length}
@@ -30,7 +31,7 @@
 </Dialog>
 
 <style>
-	.label-card {
+	.label {
 		font-size: 1.05rem;
 		line-height: 1.6;
 	}
