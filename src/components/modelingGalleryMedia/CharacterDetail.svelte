@@ -15,6 +15,24 @@
 
 	const CS = GALLERY.characterSelect;
 	const D = CS.detail;
+	const S = D.stats;
+
+	/** Counts the number up from 0 as a character arrives, like a game's stat screen. */
+	function countUp(node, value) {
+		if (value == null || reducedMotion) {
+			node.textContent = value == null ? '???' : String(value);
+			return {};
+		}
+		let frame = 0;
+		const t0 = performance.now();
+		const run = (now) => {
+			const k = Math.min((now - t0) / S.fillMs, 1);
+			node.textContent = String(Math.round(value * (1 - Math.pow(1 - k, 3))));
+			if (k < 1) frame = requestAnimationFrame(run);
+		};
+		frame = requestAnimationFrame(run);
+		return { destroy: () => cancelAnimationFrame(frame) };
+	}
 	const n = cards.length;
 	const wrap = (i) => ((i % n) + n) % n;
 	const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
@@ -214,7 +232,7 @@
 	on:pointerdown={onDown}
 	on:pointerup={onUp}
 	on:pointercancel={() => (swipe = null)}
-	style="--card-w: {cardW}px; --card-h: {cardH}px; --fade: {D.fadeMs}ms; --bob-amp: {D.bob.amplitude}px; --bob-period: {D.bob.period}s; --name-font: {D.name.font}; --name-size: {D.name.size}; --name-spacing: {D.name.letterSpacing}; --sel: {CS.selection.color};"
+	style="--card-w: {cardW}px; --card-h: {cardH}px; --fade: {D.fadeMs}ms; --bob-amp: {D.bob.amplitude}px; --bob-period: {D.bob.period}s; --name-font: {D.name.font}; --name-size: {D.name.size}; --name-spacing: {D.name.letterSpacing}; --sel: {CS.selection.color}; --sel-glow: {CS.selection.glow}; --stat-font: {S.font}; --stat-size: {S.size}; --segments: {S.segments}; --fill-ms: {reducedMotion ? 0 : S.fillMs}ms; --track: {S.track};"
 >
 	<div class="strip">
 		{#each shown as i (cards[i].id)}
@@ -252,7 +270,33 @@
 		{/each}
 	</div>
 
-	<p class="name" aria-live="polite">{current?.name ?? ''}</p>
+	<div class="info" aria-live="polite">
+		<p class="name">{current?.name ?? ''}</p>
+		{#if current?.brand || current?.price !== undefined}
+			{#key current.id}
+				<div class="stats">
+					{#if current.brand}
+						<p class="brand">{current.brand}</p>
+					{/if}
+					{#if current.price !== undefined}
+						<div class="stat">
+							<span class="stat-label" aria-hidden="true">Price</span>
+							<span class="bar" aria-hidden="true">
+								<span
+									class="fill"
+									style="--p: {current.price == null ? 0 : Math.min(current.price / S.priceMax, 1)}"
+								></span>
+							</span>
+							<span class="stat-value" aria-hidden="true" use:countUp={current.price}></span>
+							<span class="sr-only">
+								Price: {current.price == null ? 'unknown' : `${current.price} out of ${S.priceMax}`}
+							</span>
+						</div>
+					{/if}
+				</div>
+			{/key}
+		{/if}
+	</div>
 
 	<button class="arrow prev" on:click={() => go(-1)} aria-label="Previous character">&lsaquo;</button>
 	<button class="arrow next" on:click={() => go(1)} aria-label="Next character">&rsaquo;</button>
@@ -383,11 +427,15 @@
 		}
 	}
 
-	.name {
+	.info {
 		position: absolute;
 		left: 0;
 		right: 0;
 		top: calc(50% + var(--card-h) / 2 - 0.25rem);
+		opacity: 0;
+		transition: opacity var(--fade);
+	}
+	.name {
 		margin: 0;
 		color: #111111;
 		font-family: var(--name-font);
@@ -395,8 +443,72 @@
 		letter-spacing: var(--name-spacing);
 		text-align: center;
 		text-transform: uppercase;
-		opacity: 0;
-		transition: opacity var(--fade);
+	}
+
+	/* Brand and price, like a character's stats in a game: small mono caps, and the price as a
+	 * segmented bar that fills (and counts up) as each character arrives. */
+	.stats {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.35rem;
+		margin-top: 0.45rem;
+		font-family: var(--stat-font);
+		font-size: var(--stat-size);
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: #5f5f5f;
+	}
+	.brand {
+		margin: 0;
+	}
+	.stat {
+		display: flex;
+		align-items: center;
+		gap: 0.7em;
+	}
+	.bar {
+		position: relative;
+		width: 9.5rem;
+		height: 0.55rem;
+		background: var(--track);
+		/* Cut track and fill into equal segments, like a game's stat meter. */
+		-webkit-mask: repeating-linear-gradient(
+			90deg,
+			#000 0 calc(100% / var(--segments) - 2px),
+			transparent calc(100% / var(--segments) - 2px) calc(100% / var(--segments))
+		);
+		mask: repeating-linear-gradient(
+			90deg,
+			#000 0 calc(100% / var(--segments) - 2px),
+			transparent calc(100% / var(--segments) - 2px) calc(100% / var(--segments))
+		);
+	}
+	.fill {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(90deg, var(--sel-glow), var(--sel));
+		transform: scaleX(var(--p));
+		transform-origin: left;
+		animation: fill var(--fill-ms) cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+	@keyframes fill {
+		from {
+			transform: scaleX(0);
+		}
+	}
+	.stat-value {
+		min-width: 3ch;
+		color: #111111;
+		font-variant-numeric: tabular-nums;
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.arrow {
 		position: absolute;
@@ -429,7 +541,7 @@
 		outline: 2px solid var(--sel);
 		outline-offset: 2px;
 	}
-	.ready .name,
+	.ready .info,
 	.ready .arrow {
 		opacity: 1;
 	}

@@ -184,6 +184,15 @@ export const GALLERY = {
 				size: 'clamp(1rem, 2.2vw, 1.4rem)',
 				letterSpacing: '0.32em',
 			},
+			// Brand and price under the name, like a character's stats in a game.
+			stats: {
+				font: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+				size: '0.72rem',
+				priceMax: 1000, // the price bar runs 0..priceMax
+				segments: 10,
+				fillMs: 650, // the bar fills and the number counts up as a character arrives
+				track: '#ebe6ef',
+			},
 		},
 		bob: {
 			amplitude: [8, 12], // px, peak to peak (±4–6)

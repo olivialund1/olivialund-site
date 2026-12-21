@@ -36,6 +36,9 @@ export type Character = {
 	src: string; // grid-size image
 	srcLarge?: string; // for the detail view
 	alt: string;
+	brand?: string;
+	/** Shown as a game stat out of GALLERY.characterSelect.stats.priceMax; null = unknown ("???"). */
+	price?: number | null;
 	excluded?: boolean; // kept in the data but not shown
 };
 
@@ -124,14 +127,57 @@ const characterLetters = [
 	'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
 	'aa', 'ab', 'ac', 'ad', 'ae', 'af', 'ag', 'ah',
 ];
-const characters: Character[] = characterLetters.map((letters) => ({
-	id: letters,
-	name: letters.toUpperCase(),
-	src: `/gallery/characters/characters/${letters}.webp`,
-	srcLarge: `/gallery/characters/characters/${letters}@large.webp`,
-	alt: `Full-length fashion photograph, look ${letters.toUpperCase()}`,
-	...(letters === 'i' ? { excluded: true } : {}),
-}));
+// Name, brand and price per look, from projects/model-gallery/cyc/cyc_keys - Sheet1.csv.
+// `i` isn't in the sheet (she's excluded). A null price shows as unknown.
+const characterStats: Record<string, [name: string, brand: string, price: number | null]> = {
+	a: ['Mule', 'AVAVAV', null],
+	aa: ['Peony', 'AVAVAV', 400],
+	ab: ['Amazing', 'AVAVAV', 260],
+	ac: ['Mini Bby', 'AVAVAV', 200],
+	ad: ['Barbara', 'AVAVAV', 895],
+	ae: ['Attica', 'Our Legacy', 405],
+	af: ['Pearl', 'Our Legacy', 383],
+	ag: ['Navy', 'Our Legacy', 415],
+	ah: ['Super Slim', 'Our Legacy', 266],
+	b: ['Postre', 'Paloma Wool', 115],
+	c: ['Vito', 'Paloma Wool', 161],
+	d: ['Folch', 'Paloma Wool', 190],
+	e: ['Dreamy', 'Paloma Wool', 98],
+	f: ['Ecru', 'Paloma Wool', 154],
+	g: ['Floe', 'Paloma Wool', 98],
+	h: ['Coco', 'Paloma Wool', 138],
+	j: ['Carli', 'Paloma Wool', 138],
+	k: ['Snow', 'Paloma Wool', 276],
+	l: ['Tishasu', 'Paloma Wool', 214],
+	m: ['Denys', 'Paloma Wool', 195],
+	n: ['Max', 'Paloma Wool', 108],
+	o: ['Yausi', 'Paloma Wool', 218],
+	p: ['Tubey', 'AVAVAV', 490],
+	q: ['Big Bby', 'AVAVAV', 600],
+	r: ['Pinstripe', 'AVAVAV', 450],
+	s: ['Dusk', 'AVAVAV', 460],
+	t: ['Gold Digger', 'AVAVAV', 375],
+	u: ['Filthy', 'AVAVAV', 200],
+	v: ['Black Money', 'AVAVAV', 215],
+	w: ['Martha', 'AVAVAV', 330],
+	x: ['Stone', 'AVAVAV', 315],
+	y: ['Ebony', 'AVAVAV', 375],
+	z: ['Pink Money', 'AVAVAV', 215],
+};
+
+const characters: Character[] = characterLetters.map((letters) => {
+	const [name, brand, price] = characterStats[letters] ?? [letters.toUpperCase(), undefined, null];
+	return {
+		id: letters,
+		name,
+		brand,
+		price,
+		src: `/gallery/characters/characters/${letters}.webp`,
+		srcLarge: `/gallery/characters/characters/${letters}@large.webp`,
+		alt: brand ? `${name}: full-length fashion photograph, wearing ${brand}` : `Full-length fashion photograph, look ${name}`,
+		...(letters === 'i' ? { excluded: true } : {}),
+	};
+});
 
 const credits = (...pairs: [string, string][]) => pairs.map(([role, name]) => ({ role, name }));
 
