@@ -156,6 +156,10 @@ export const GALLERY = {
 	turn: {
 		speed: 75, // deg/s while an arrow key is held
 		rampMs: 150,
+		pitchSpeed: 45, // deg/s while up/down is held
+		pitchUp: 30, // max degrees above level
+		pitchDown: 35, // max degrees below level
+		levelMs: 450, // gliding to a new spot eases the view back to level over about this long
 	},
 	dragThresholdPx: 6,
 	maxDpr: 2,

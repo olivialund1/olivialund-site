@@ -8,6 +8,8 @@ export interface ControlsOptions {
 	canvas: HTMLCanvasElement;
 	/** Radians of yaw per horizontal pixel, so a drag tracks the finger. */
 	radiansPerPixel: () => number;
+	/** Radians of pitch per vertical pixel. */
+	pitchRadiansPerPixel: () => number;
 	/** Called whenever something changed and a frame is needed. */
 	requestRender: () => void;
 	/** A click or tap that wasn't a drag, in client coordinates. */
@@ -34,7 +36,23 @@ export function createControls(opts: ControlsOptions) {
 
 	// Key turning: velocity eases toward the target, so holding ramps up and releasing eases out.
 	let turnVelocity = 0; // rad/s, positive = left
-	const held = { left: false, right: false };
+	const held = { left: false, right: false, up: false, down: false };
+
+	// Looking up and down works the same way, within limits. Gliding to a new spot eases the view
+	// back to level, unless you're tilting at the time.
+	const T = GALLERY.turn;
+	const pitchMax = T.pitchUp * DEG;
+	const pitchMin = -T.pitchDown * DEG;
+	let pitch = 0; // radians, positive = up
+	let pitchVelocity = 0;
+	let leveling = false;
+
+	const KEYS: Record<string, keyof typeof held> = {
+		ArrowLeft: 'left',
+		ArrowRight: 'right',
+		ArrowUp: 'up',
+		ArrowDown: 'down',
+	};
 
 	// Gliding between spots. A fresh glide uses easeInOutCubic; retargeting mid-glide uses a
 	// Hermite curve that starts at the current velocity, so the camera never jerks.
@@ -42,38 +60,52 @@ export function createControls(opts: ControlsOptions) {
 	let vel: Vec2 = { x: 0, z: 0 }; // m/s
 	let glide: { from: Vec2; to: Vec2; v0: Vec2 | null; elapsed: number } | null = null;
 
-	// Pointer drag
+	// Pointer drag. Each drag locks to the axis it starts along, so a slightly diagonal swipe
+	// turns without tilting (and the other way round).
 	let pointerId: number | null = null;
 	let downX = 0;
+	let downY = 0;
 	let lastX = 0;
-	let dragging = false;
+	let lastY = 0;
+	let dragAxis: 'x' | 'y' | null = null;
 
 	function turnTarget(): number {
 		if (!enabled) return 0;
 		const dir = (held.left ? 1 : 0) - (held.right ? 1 : 0);
-		return dir * GALLERY.turn.speed * DEG;
+		return dir * T.speed * DEG;
+	}
+
+	function pitchTarget(): number {
+		if (!enabled) return 0;
+		const dir = (held.up ? 1 : 0) - (held.down ? 1 : 0);
+		return dir * T.pitchSpeed * DEG;
+	}
+
+	function setPitch(value: number) {
+		pitch = Math.min(Math.max(value, pitchMin), pitchMax);
 	}
 
 	function onKeyDown(e: KeyboardEvent) {
 		if (!enabled || e.altKey || e.ctrlKey || e.metaKey) return;
-		if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+		const key = KEYS[e.key];
+		if (!key) return;
 		const target = e.target as HTMLElement | null;
 		if (target?.closest('input, textarea, select, [contenteditable]')) return;
 		e.preventDefault();
-		if (e.key === 'ArrowLeft') held.left = true;
-		else held.right = true;
+		held[key] = true;
+		if (key === 'up' || key === 'down') leveling = false;
 		requestRender();
 	}
 
 	function onKeyUp(e: KeyboardEvent) {
-		if (e.key === 'ArrowLeft') held.left = false;
-		else if (e.key === 'ArrowRight') held.right = false;
-		else return;
+		const key = KEYS[e.key];
+		if (!key) return;
+		held[key] = false;
 		requestRender();
 	}
 
 	function releaseKeys() {
-		held.left = held.right = false;
+		held.left = held.right = held.up = held.down = false;
 		requestRender();
 	}
 
@@ -81,7 +113,8 @@ export function createControls(opts: ControlsOptions) {
 		if (!enabled || pointerId !== null || e.button !== 0) return;
 		pointerId = e.pointerId;
 		downX = lastX = e.clientX;
-		dragging = false;
+		downY = lastY = e.clientY;
+		dragAxis = null;
 		canvas.setPointerCapture(e.pointerId);
 	}
 
@@ -90,23 +123,32 @@ export function createControls(opts: ControlsOptions) {
 			if (pointerId === null && enabled && e.pointerType === 'mouse') opts.onHover(e.clientX, e.clientY);
 			return;
 		}
-		if (!dragging && Math.abs(e.clientX - downX) >= GALLERY.dragThresholdPx) {
-			dragging = true;
+		const dx = e.clientX - downX;
+		const dy = e.clientY - downY;
+		if (!dragAxis && Math.hypot(dx, dy) >= GALLERY.dragThresholdPx) {
+			dragAxis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
 			lastX = e.clientX;
+			lastY = e.clientY;
+			if (dragAxis === 'y') leveling = false;
 			opts.onHoverEnd();
 			canvas.style.cursor = 'grabbing';
 		}
-		if (dragging) {
-			// Grab-the-world: dragging right turns the view left.
+		// Grab-the-world: dragging right turns the view left; dragging down tilts it up.
+		if (dragAxis === 'x') {
 			heading += (e.clientX - lastX) * opts.radiansPerPixel();
+		} else if (dragAxis === 'y') {
+			setPitch(pitch + (e.clientY - lastY) * opts.pitchRadiansPerPixel());
+		}
+		if (dragAxis) {
 			lastX = e.clientX;
+			lastY = e.clientY;
 			requestRender();
 		}
 	}
 
 	function onPointerUp(e: PointerEvent) {
 		if (e.pointerId !== pointerId) return;
-		const wasDrag = dragging;
+		const wasDrag = dragAxis !== null;
 		onPointerCancel(e);
 		if (!wasDrag && enabled) opts.onTap(e.clientX, e.clientY);
 		if (e.pointerType === 'mouse') opts.onHover(e.clientX, e.clientY);
@@ -115,8 +157,8 @@ export function createControls(opts: ControlsOptions) {
 	function onPointerCancel(e: PointerEvent) {
 		if (e.pointerId !== pointerId) return;
 		pointerId = null;
-		if (dragging) canvas.style.cursor = '';
-		dragging = false;
+		if (dragAxis) canvas.style.cursor = '';
+		dragAxis = null;
 	}
 
 	function onPointerLeave(e: PointerEvent) {
@@ -134,9 +176,9 @@ export function createControls(opts: ControlsOptions) {
 
 	function updateGlide(dt: number) {
 		if (!glide) return;
-		const T = GALLERY.glideMs / 1000;
+		const duration = GALLERY.glideMs / 1000;
 		glide.elapsed += dt;
-		const s = Math.min(glide.elapsed / T, 1);
+		const s = Math.min(glide.elapsed / duration, 1);
 		const { from, to, v0 } = glide;
 		const prev = { ...pos };
 		if (v0) {
@@ -145,8 +187,8 @@ export function createControls(opts: ControlsOptions) {
 			const h00 = 2 * s3 - 3 * s2 + 1;
 			const h10 = s3 - 2 * s2 + s;
 			const h01 = -2 * s3 + 3 * s2;
-			pos.x = h00 * from.x + h10 * T * v0.x + h01 * to.x;
-			pos.z = h00 * from.z + h10 * T * v0.z + h01 * to.z;
+			pos.x = h00 * from.x + h10 * duration * v0.x + h01 * to.x;
+			pos.z = h00 * from.z + h10 * duration * v0.z + h01 * to.z;
 		} else {
 			const e = easeInOutCubic(s);
 			pos.x = from.x + (to.x - from.x) * e;
@@ -162,13 +204,28 @@ export function createControls(opts: ControlsOptions) {
 
 	/** Advance animations by dt seconds. Returns true while anything is still moving. */
 	function update(dt: number): boolean {
+		const ramp = 1 - Math.exp(-dt / (T.rampMs / 1000 / 3)); // ~95% of the way in rampMs
 		const target = turnTarget();
-		const tau = GALLERY.turn.rampMs / 1000 / 3; // ~95% of the way in rampMs
-		turnVelocity += (target - turnVelocity) * (1 - Math.exp(-dt / tau));
+		turnVelocity += (target - turnVelocity) * ramp;
 		if (target === 0 && Math.abs(turnVelocity) < 0.002) turnVelocity = 0;
 		heading += turnVelocity * dt;
+
+		const pTarget = pitchTarget();
+		pitchVelocity += (pTarget - pitchVelocity) * ramp;
+		if (pTarget === 0 && Math.abs(pitchVelocity) < 0.002) pitchVelocity = 0;
+		setPitch(pitch + pitchVelocity * dt);
+		// Stop at the limits rather than pushing against them.
+		if ((pitch === pitchMax && pitchVelocity > 0) || (pitch === pitchMin && pitchVelocity < 0)) pitchVelocity = 0;
+		if (leveling) {
+			pitch *= Math.exp(-dt / (T.levelMs / 1000 / 3));
+			if (Math.abs(pitch) < 0.0005) {
+				pitch = 0;
+				leveling = false;
+			}
+		}
+
 		updateGlide(dt);
-		return turnVelocity !== 0 || glide !== null;
+		return turnVelocity !== 0 || pitchVelocity !== 0 || leveling || glide !== null;
 	}
 
 	return {
@@ -176,11 +233,16 @@ export function createControls(opts: ControlsOptions) {
 		get heading() {
 			return heading;
 		},
+		get pitch() {
+			return pitch;
+		},
 		get position(): Readonly<Vec2> {
 			return pos;
 		},
 		glideTo(to: Vec2) {
 			glide = { from: { ...pos }, to: { ...to }, v0: glide ? { ...vel } : null, elapsed: 0 };
+			// Arrive looking at the art: level out, unless you're tilting right now.
+			if (!held.up && !held.down && dragAxis !== 'y') leveling = pitch !== 0;
 			requestRender();
 		},
 		setEnabled(value: boolean) {

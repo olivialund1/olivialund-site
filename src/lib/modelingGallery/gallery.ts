@@ -81,6 +81,7 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 
 	function applyCamera() {
 		camera.rotation.y = controls.heading;
+		camera.rotation.x = controls.pitch;
 		camera.position.x = controls.position.x;
 		camera.position.z = controls.position.z;
 		camera.updateMatrixWorld();
@@ -189,6 +190,7 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 	const controls = createControls({
 		canvas,
 		radiansPerPixel: () => gallery.horizontalFov() / Math.max(canvas.clientWidth, 1),
+		pitchRadiansPerPixel: () => (camera.fov * DEG) / Math.max(canvas.clientHeight, 1),
 		requestRender,
 		start: { x: start.x, z: start.z },
 		startHeading: opts.startHeading * DEG,
