@@ -105,9 +105,11 @@ export const GALLERY = {
 		floorIntensity: 0.08,
 		hoverEaseMs: 150,
 	},
-	// Floating spot discs. All layers blend additively; intensities multiply disc.color.
+	// Floating spot discs. Intensities multiply disc.color. On a dark floor every layer adds light
+	// ('add'); on a light floor that would vanish, so they subtract their color instead ('ink').
 	disc: {
 		color: '#C998DF',
+		blend: 'add' as 'add' | 'ink',
 		radius: 0.32, // rim radius
 		hitRadius: 0.5,
 		floatHeight: 0.11,
@@ -139,6 +141,8 @@ export const GALLERY = {
 	entry: {
 		// The discs' lavender, the site's dark-mode accent pink, and a near-white so it sparkles.
 		colors: ['#C998DF', '#F4B6ED', '#F7EEFF'],
+		blend: 'lighter' as GlobalCompositeOperation, // glows add up on black; plain paint on a light screen
+		core: '#ffffff', // the pinpoint at each sparkle's center
 		sparkles: {
 			title: 110, // alive at once, per line of text
 			line: 45,
@@ -246,3 +250,58 @@ export const GALLERY = {
 } as const;
 
 export type GalleryConfig = typeof GALLERY;
+
+type DeepPartial<T> = { -readonly [K in keyof T]?: T[K] extends readonly unknown[] ? T[K] : T[K] extends object ? DeepPartial<T[K]> : T[K] };
+
+/**
+ * DEMO: a white, modern gallery. Same room, pieces and movement; only surfaces, light and glow
+ * change. Applied by applyGalleryVariant('light') before anything is built.
+ */
+export const GALLERY_LIGHT: DeepPartial<GalleryConfig> = {
+	materials: {
+		wall: { color: '#bdbdbb', env: 1 },
+		floor: { color: '#787773', roughnessMin: 0.3, roughnessMax: 0.45, env: 0.35 }, // pale polished concrete
+		ceiling: { color: '#8e8e8c' },
+	},
+	ao: {
+		wallBottom: { size: 0.45, strength: 0.3 },
+		wallTop: { size: 0.8, strength: 0.3 },
+		corner: { size: 0.6, strength: 0.3 },
+		floorEdge: { size: 0.7, strength: 0.35 },
+		ceilingEdge: { size: 0.9, strength: 0.25 },
+	},
+	environment: { intensity: 0.4 },
+	toneMappingExposure: 1.25,
+	reflection: { strength: 0.35 },
+	ceilingDetail: { trackColor: '#2a2a2a' },
+	finish: { vignette: 0.16 },
+	pool: { intensity: 0.22, hoverIntensity: 0.34, floorIntensity: 0.04 },
+	disc: {
+		color: '#9E57C2', // the lavender as ink: a deeper shade, so it reads on a pale floor
+		blend: 'ink',
+		rim: { width: 0.011, intensity: 0.55 }, // ink stacks up darker than light does, so lighter
+		arcs: { count: 3, intensity: 0.45, speed: 0.22 },
+		sparkles: { tint: 0.85 },
+	},
+	entry: {
+		colors: ['#B16BD1', '#D77FC8', '#8E5BB8'],
+		blend: 'source-over',
+		core: '#f7eeff',
+	},
+	colors: { background: '#f2f2f0', label: '#ffffff' },
+	light: { ambient: 1.4, cell: 7, fogNear: 9, fogFar: 40 },
+};
+
+/** Overwrites GALLERY in place, so modules holding references to its sections see the change. */
+export function applyGalleryVariant(variant: 'dark' | 'light') {
+	if (variant !== 'light') return;
+	const merge = (target: Record<string, unknown>, patch: Record<string, unknown>) => {
+		for (const [k, v] of Object.entries(patch)) {
+			const t = target[k];
+			if (v && typeof v === 'object' && !Array.isArray(v) && t && typeof t === 'object') {
+				merge(t as Record<string, unknown>, v as Record<string, unknown>);
+			} else target[k] = v;
+		}
+	};
+	merge(GALLERY as unknown as Record<string, unknown>, GALLERY_LIGHT as Record<string, unknown>);
+}

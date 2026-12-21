@@ -110,12 +110,12 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: rgba(0, 0, 0, 0.6);
+		background: var(--gallery-scrim, rgba(0, 0, 0, 0.6));
 		font-family: 'Times New Roman', Times, Georgia, serif;
 	}
 	/* Near-opaque across the top, so the site header doesn't show through behind the title. */
 	.backdrop.stage {
-		background: linear-gradient(to bottom, rgba(0, 0, 0, 0.97) 6rem, rgba(0, 0, 0, 0.88) 10rem);
+		background: var(--gallery-stage, linear-gradient(to bottom, rgba(0, 0, 0, 0.97) 6rem, rgba(0, 0, 0, 0.88) 10rem));
 	}
 	.dialog {
 		position: relative;

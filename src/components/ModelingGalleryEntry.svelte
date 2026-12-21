@@ -53,7 +53,7 @@
 		display: grid;
 		place-items: center;
 		padding: 1.5em;
-		background: #0b0b0b;
+		background: var(--gallery-bg, #0b0b0b);
 		color: var(--text-primary);
 		text-align: center;
 	}
@@ -98,7 +98,7 @@
 		cursor: pointer;
 	}
 	.enter:hover {
-		background: rgba(255, 255, 255, 0.08);
+		background: rgba(var(--black), 0.08);
 	}
 	.link {
 		padding: 0;

@@ -1,9 +1,45 @@
-import { AdditiveBlending, CanvasTexture, Color, NormalBlending, ShaderMaterial, SRGBColorSpace } from 'three';
+import {
+	AdditiveBlending,
+	CanvasTexture,
+	Color,
+	CustomBlending,
+	NormalBlending,
+	OneFactor,
+	AddEquation,
+	ReverseSubtractEquation,
+	ZeroFactor,
+	ShaderMaterial,
+	SRGBColorSpace,
+} from 'three';
 
 const TAU = Math.PI * 2;
 
 /** Shared material options for additive glow layers. */
 export const additive = { transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false } as const;
+
+/**
+ * The light-room counterpart of `additive`: the layer is subtracted from what's behind it, like
+ * ink on paper. Feed it inkOf(color) so the result tints toward `color` rather than its opposite.
+ */
+export const ink = {
+	transparent: true,
+	depthWrite: false,
+	blending: CustomBlending,
+	blendEquation: ReverseSubtractEquation,
+	blendSrc: OneFactor,
+	blendDst: OneFactor,
+	// Leave the canvas opaque: subtracting alpha too would let the page show through.
+	blendEquationAlpha: AddEquation,
+	blendSrcAlpha: ZeroFactor,
+	blendDstAlpha: OneFactor,
+	toneMapped: false,
+} as const;
+
+/** What to subtract from white to land on `color` (per sRGB channel). */
+export function inkOf(color: Color): Color {
+	const c = color.clone().convertLinearToSRGB();
+	return new Color().setRGB(1 - c.r, 1 - c.g, 1 - c.b, SRGBColorSpace);
+}
 
 // Convert to output color space, then dither only where there's glow, so additive quads
 // don't band and their empty corners stay exactly black.

@@ -17,7 +17,7 @@ import {
 } from 'three';
 import type { Spot } from '../../data/modelingGallery';
 import { GALLERY } from './config';
-import { additive, noise1, outputChunks, outputPars, quadVertex, sparkleVertex, starTexture } from './glow';
+import { additive, ink, inkOf, noise1, outputChunks, outputPars, quadVertex, sparkleVertex, starTexture } from './glow';
 import { FLOOR_DECAL_LAYER, type GalleryScene } from './scene';
 
 const D = GALLERY.disc;
@@ -108,8 +108,13 @@ export interface DiscHandle {
 }
 
 export function createDiscs(scene: Scene, track: GalleryScene['track'], spots: Spot[]) {
-	const color = new Color(D.color);
-	const sparkleColor = new Color(0xffffff).lerp(color, D.sparkles.tint);
+	// On a light floor every layer is drawn as ink: the same shaders, subtracting the complement.
+	const inked = D.blend === 'ink';
+	const blend = inked ? ink : additive;
+	const visible = new Color(D.color);
+	const visibleSparkle = new Color(0xffffff).lerp(visible, D.sparkles.tint);
+	const color = inked ? inkOf(visible) : visible;
+	const sparkleColor = inked ? inkOf(visibleSparkle) : visibleSparkle;
 	const quadHalf = Math.max(D.halo.radius, D.radius + D.ripple.distance + 0.05);
 
 	const discGeo = track.geometry(new PlaneGeometry(quadHalf * 2, quadHalf * 2));
@@ -141,7 +146,7 @@ export function createDiscs(scene: Scene, track: GalleryScene['track'], spots: S
 			uRippleDist: { value: D.ripple.distance },
 		};
 		const discMat = track.material(
-			new ShaderMaterial({ uniforms, vertexShader: quadVertex, fragmentShader: discFragment, ...additive }),
+			new ShaderMaterial({ uniforms, vertexShader: quadVertex, fragmentShader: discFragment, ...blend }),
 		);
 		const glowUniforms = {
 			uColor: { value: color },
@@ -154,7 +159,7 @@ export function createDiscs(scene: Scene, track: GalleryScene['track'], spots: S
 				uniforms: glowUniforms,
 				vertexShader: quadVertex,
 				fragmentShader: glowFragment,
-				...additive,
+				...blend,
 			}),
 		);
 
@@ -172,7 +177,7 @@ export function createDiscs(scene: Scene, track: GalleryScene['track'], spots: S
 		glow.position.set(spot.x, 0.004, spot.z);
 		glow.layers.set(FLOOR_DECAL_LAYER);
 		const glint = new Sprite(
-			track.material(new SpriteMaterial({ map: starTex, color: sparkleColor, fog: false, ...additive })),
+			track.material(new SpriteMaterial({ map: starTex, color: sparkleColor, fog: false, ...blend })),
 		);
 		glint.visible = false;
 		scene.add(group, glow, glint);
@@ -217,7 +222,7 @@ export function createDiscs(scene: Scene, track: GalleryScene['track'], spots: S
 				uniforms: sparkleUniforms,
 				vertexShader: sparkleVertex,
 				fragmentShader: sparkleFragment,
-				...additive,
+				...blend,
 			}),
 		),
 	);

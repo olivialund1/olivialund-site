@@ -33,7 +33,7 @@ function dotSprite(color: string): HTMLCanvasElement {
 	const ctx = c.getContext('2d')!;
 	const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
 	// A pinpoint of white in a colored core, so it reads as pink or purple rather than grey.
-	g.addColorStop(0, '#ffffff');
+	g.addColorStop(0, E.core);
 	g.addColorStop(0.06, color);
 	g.addColorStop(0.22, color);
 	g.addColorStop(0.45, `${color}66`);
@@ -52,7 +52,7 @@ function starSprite(color: string): HTMLCanvasElement {
 	const ctx = c.getContext('2d')!;
 	ctx.globalCompositeOperation = 'lighter';
 	const core = ctx.createRadialGradient(mid, mid, 0, mid, mid, mid * 0.35);
-	core.addColorStop(0, '#ffffff');
+	core.addColorStop(0, E.core);
 	core.addColorStop(1, `${color}00`);
 	ctx.fillStyle = core;
 	ctx.fillRect(0, 0, size, size);
@@ -61,7 +61,7 @@ function starSprite(color: string): HTMLCanvasElement {
 		[1.6, mid],
 	]) {
 		const ray = ctx.createRadialGradient(mid, mid, 0, mid, mid, mid);
-		ray.addColorStop(0, '#ffffff');
+		ray.addColorStop(0, E.core);
 		ray.addColorStop(0.3, color);
 		ray.addColorStop(1, `${color}00`);
 		ctx.fillStyle = ray;
@@ -169,7 +169,7 @@ export function createTextGlitter(canvas: HTMLCanvasElement, sources: GlitterSou
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		ctx.clearRect(0, 0, canvas.width, canvas.height);
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-		ctx.globalCompositeOperation = 'lighter';
+		ctx.globalCompositeOperation = E.blend;
 		for (const list of sparkles) {
 			for (const p of list) {
 				const a = p.age / p.life;

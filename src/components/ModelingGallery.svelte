@@ -1,11 +1,16 @@
 <script>
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { intro, pieces, spots, startHeading, startSpotId } from '../data/modelingGallery';
+	import { applyGalleryVariant } from '../lib/modelingGallery/config';
 	import { mountGallery } from '../lib/modelingGallery/gallery';
 	import Entry from './ModelingGalleryEntry.svelte';
 	import LabelCard from './ModelingGalleryLabelCard.svelte';
 	import GalleryList from './ModelingGalleryList.svelte';
 	import MediaOverlay from './ModelingGalleryMediaOverlay.svelte';
+
+	/** 'dark' (the gallery) or 'light' (DEMO: a white, modern room). Read once, before anything is built. */
+	export let variant = 'dark';
+	applyGalleryVariant(variant);
 
 	let rootEl;
 	let canvasEl;
@@ -128,7 +133,7 @@
 		width: 100%;
 		height: 100%;
 		overflow: hidden;
-		background: #0b0b0b;
+		background: var(--gallery-bg, #0b0b0b);
 		outline: none;
 	}
 	canvas {
