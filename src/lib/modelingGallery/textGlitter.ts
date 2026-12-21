@@ -1,6 +1,6 @@
-// Pink and purple glitter hovering around a few lines of text, twinkling like the sparkles over the
-// floor discs: each sparkle appears just off a letter stroke, drifts slowly and sways, twinkles in
-// sharp flicks and fades; now and then a 4-point star glints on the first line. Drawn on a 2D canvas
+// A faint pink and purple shimmer floating around a few lines of text: each speck appears just off
+// a letter stroke, fades in softly, drifts and sways, breathes slowly brighter and dimmer, and fades
+// out; now and then a small 4-point star swells and fades on the first line. Drawn on a 2D canvas
 // behind the text.
 import { GALLERY } from './config';
 
@@ -114,8 +114,9 @@ export interface GlitterSource {
 
 export function createTextGlitter(canvas: HTMLCanvasElement, sources: GlitterSource[], animate: boolean) {
 	const ctx = canvas.getContext('2d')!;
-	// Lavender most often, then pink, with a few near-white ones to catch the eye.
-	const weights = [0.45, 0.35, 0.2];
+	// Lavender most often, then pink, with a few near-white ones.
+	const white = E.sparkles.whiteShare;
+	const weights = [(1 - white) * 0.56, (1 - white) * 0.44, white];
 	const dots = E.colors.map(dotSprite);
 	const stars = E.colors.map(starSprite);
 	const pick = <T>(list: T[]) => {
@@ -144,7 +145,7 @@ export function createTextGlitter(canvas: HTMLCanvasElement, sources: GlitterSou
 		const heading = Math.random() * TAU;
 		const speed = rand(E.sparkles.speed[0], E.sparkles.speed[1]);
 		p.vx = Math.cos(heading) * speed;
-		p.vy = Math.sin(heading) * speed;
+		p.vy = Math.sin(heading) * speed - E.sparkles.rise;
 		p.wander = rand(E.sparkles.wander[0], E.sparkles.wander[1]);
 		p.wanderHz = rand(E.sparkles.wanderHz[0], E.sparkles.wanderHz[1]);
 		p.life = rand(E.sparkles.life[0], E.sparkles.life[1]);
@@ -176,20 +177,23 @@ export function createTextGlitter(canvas: HTMLCanvasElement, sources: GlitterSou
 				const sway = Math.sin(TAU * p.wanderHz * p.age + p.phase);
 				const x = p.x + p.vx * p.age + sway * p.wander;
 				const y = p.y + p.vy * p.age + Math.cos(TAU * p.wanderHz * 0.8 * p.age + p.phase) * p.wander * 0.6;
-				const spike = Math.pow(0.5 + 0.5 * Math.sin(TAU * p.hz * time + p.phase), 14);
-				const rest = E.sparkles.restBrightness;
-				const alpha = Math.min(a / 0.12, 1) * Math.pow(1 - a, 1.3) * (rest + (1 - rest) * spike);
+				const S = E.sparkles;
+				const spike = Math.pow(0.5 + 0.5 * Math.sin(TAU * p.hz * time + p.phase), S.twinkleSharpness);
+				// Soft in and out: a smoothstep at each end of its life.
+				const edge = Math.min(a, 1 - a) / S.fadeShare;
+				const env = edge >= 1 ? 1 : edge * edge * (3 - 2 * edge);
+				const alpha = S.peak * env * (S.restBrightness + (1 - S.restBrightness) * spike);
 				if (alpha <= 0.01) continue;
-				const s = p.size * (0.75 + 0.5 * spike) * 5; // the sprite's halo is wider than its core
+				const s = p.size * (0.9 + 0.2 * spike) * 5; // the sprite's halo is wider than its core
 				ctx.globalAlpha = alpha;
 				ctx.drawImage(p.sprite, x - s / 2, y - s / 2, s, s);
 			}
 		}
 		if (glint) {
 			const t = glint.age / E.glint.duration;
-			const env = t < 0.15 ? t / 0.15 : Math.exp(-(t - 0.15) * 5);
-			const s = glint.size * (0.5 + 0.5 * env);
-			ctx.globalAlpha = env;
+			const env = Math.sin(Math.PI * t) ** 2; // swells and fades, no snap
+			const s = glint.size * (0.7 + 0.3 * env);
+			ctx.globalAlpha = env * E.glint.peak;
 			ctx.save();
 			ctx.translate(glint.x, glint.y);
 			ctx.rotate(glint.rot);

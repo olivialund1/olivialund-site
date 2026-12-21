@@ -143,21 +143,29 @@ export const GALLERY = {
 		colors: ['#C998DF', '#F4B6ED', '#F7EEFF'],
 		blend: 'lighter' as GlobalCompositeOperation, // glows add up on black; plain paint on a light screen
 		core: '#ffffff', // the pinpoint at each sparkle's center
+		// A faint, floating shimmer rather than crackle: dim specks that breathe slowly in and out,
+		// drift upward a touch and sway, and fade in and out softly. No sharp flicks.
 		sparkles: {
-			title: 110, // alive at once, per line of text
-			line: 45,
-			size: [1.2, 3], // CSS px
-			restBrightness: 0.45, // between twinkles (0 to 1)
-			// They hover around the letters rather than rising: each appears a little way off a
-			// letter stroke, drifts slowly in a random direction, and sways gently as it goes.
-			spread: [3, 16], // how far from the letter strokes they appear, CSS px
-			speed: [2, 7], // drift, CSS px per second
-			wander: [2, 5], // gentle sway, CSS px
-			wanderHz: [0.15, 0.4],
-			life: [2.4, 4.8], // seconds
-			twinkleHz: [0.8, 2.4],
+			title: 90, // alive at once, per line of text
+			line: 36,
+			size: [1, 2.4], // CSS px
+			peak: 0.55, // brightest a speck gets (0 to 1)
+			restBrightness: 0.5, // share of peak between shimmers
+			twinkleSharpness: 2, // 1 = a smooth breath; higher = shorter, sharper flicks
+			fadeShare: 0.3, // share of a speck's life spent fading in (and the same out)
+			whiteShare: 0.1, // share of near-white specks (the most eye-catching)
+			// They hover around the letters: each appears a little way off a letter stroke, drifts
+			// slowly, a little upward on balance, and sways gently as it goes.
+			spread: [4, 18], // how far from the letter strokes they appear, CSS px
+			speed: [1.5, 5], // drift, CSS px per second
+			rise: 2.5, // extra upward drift, CSS px per second
+			wander: [2, 6], // gentle sway, CSS px
+			wanderHz: [0.08, 0.22],
+			life: [4.5, 8.5], // seconds
+			twinkleHz: [0.2, 0.55],
 		},
-		glint: { size: [14, 22], interval: [1.2, 2.6], duration: 0.45 },
+		// The occasional 4-point star: rare, small and slow to swell and fade.
+		glint: { size: [10, 15], interval: [4, 8], duration: 1.8, peak: 0.6 },
 		fadeMs: 450, // the black screen fades away on Enter
 	},
 	// The character-select screen: a white page of cut-out figures that bob and spin like cards.

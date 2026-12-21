@@ -84,8 +84,8 @@ export const startHeading = 0; // degrees: facing up the long hall
 
 /** Entry screen copy. */
 export const intro = {
-	title: 'The Gallery',
-	line: 'My Modeling Experiences',
+	title: 'Book',
+	line: 'A Digital Walkthrough',
 };
 
 // ---- Placeholder content (v1) ----
