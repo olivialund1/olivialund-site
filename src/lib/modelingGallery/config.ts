@@ -43,7 +43,7 @@ export const GALLERY = {
 	// Film grain and vignette, applied in the room surfaces' shaders only, so art, essays and
 	// labels stay pixel-exact.
 	finish: {
-		grain: 0.012, // ± in output color (~3/255)
+		grain: 0.012, // Â± in output color (~3/255)
 		grainFps: 12,
 		vignette: 0.42, // darkness at the corners
 	},
