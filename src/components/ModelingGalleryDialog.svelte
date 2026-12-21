@@ -11,8 +11,15 @@
 	/** where focus goes back to on close */
 	export let returnFocus = null;
 	export let onClose = () => {};
-	/** Offered every key first (e.g. arrows, or Esc to step back a level); return true if it was used. */
+	/** Offered every key first (e.g. arrows); return true if it was used. */
 	export let onKey = (e) => false;
+	/** Asked before closing (close button, Esc, backdrop); return true to stay open, e.g. after
+	 * stepping back a level inside the viewer. */
+	export let onBeforeClose = () => false;
+
+	function requestClose() {
+		if (!onBeforeClose()) onClose();
+	}
 
 	let dialogEl;
 	let closeEl;
@@ -32,7 +39,7 @@
 	}
 
 	function onClick(e) {
-		if (pressedBackdrop && isBackdrop(e.target)) onClose();
+		if (pressedBackdrop && isBackdrop(e.target)) requestClose();
 		pressedBackdrop = false;
 	}
 
@@ -43,7 +50,7 @@
 		}
 		if (e.key === 'Escape') {
 			e.preventDefault();
-			onClose();
+			requestClose();
 		} else if (e.key === 'Tab') {
 			// Keep focus inside the dialog.
 			const items = [...dialogEl.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
@@ -90,7 +97,7 @@
 		bind:this={dialogEl}
 		data-backdrop={variant === 'stage' ? '' : undefined}
 	>
-		<button class="close" bind:this={closeEl} on:click={onClose} aria-label="Close">&times;</button>
+		<button class="close" bind:this={closeEl} on:click={requestClose} aria-label="Close">&times;</button>
 		<slot />
 	</div>
 </div>

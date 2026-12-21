@@ -20,6 +20,10 @@
 		return viewer?.handleKey?.(e) ?? false;
 	}
 
+	function onBeforeClose() {
+		return viewer?.handleClose?.() ?? false;
+	}
+
 	onMount(async () => {
 		if (!entry) {
 			console.warn(`[gallery] no viewer registered for media type "${piece.media.type}"`);
@@ -30,7 +34,7 @@
 	});
 </script>
 
-<Dialog labelledby={titleId} variant={entry?.variant ?? 'stage'} {returnFocus} {onClose} {onKey}>
+<Dialog labelledby={titleId} variant={entry?.variant ?? 'stage'} {returnFocus} {onClose} {onKey} {onBeforeClose}>
 	{#if Viewer}
 		<svelte:component this={Viewer} bind:this={viewer} {piece} {titleId} {reducedMotion} {onClose} />
 	{:else}

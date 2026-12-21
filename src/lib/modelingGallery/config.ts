@@ -163,9 +163,28 @@ export const GALLERY = {
 		aspect: 225 / 500, // card width / height: the shared canvas from scripts/characters.mjs
 		gap: { x: 10, y: 14 }, // px between cards
 		padding: { top: 64, bottom: 28, x: 24 }, // px around the grid (room for the close button)
-		// The game cursor: a rounded, playing-card-shaped outline. The site's light-theme accent pink,
-		// which has enough contrast on white.
-		selection: { color: 'oklch(0.55 0.12 330)', width: 3, radius: 14, inset: -5 },
+		// The game cursor: a rounded, playing-card-shaped outline in the floor discs' glow. The line is
+		// a deeper shade of the same hue (#C998DF is too light to outline on white); the glow is the
+		// disc color itself.
+		selection: { color: '#B16BD1', glow: '#C998DF', width: 3, radius: 14, inset: -5 },
+		// The detail view: one character at a time, in a panorama strip.
+		detail: {
+			height: 0.66, // card height as a share of the screen height
+			maxWidth: 0.6, // ...and at most this share of its width
+			spacing: 0.38, // neighbours sit this share of the screen width from the middle
+			sideAngle: 72, // neighbours turn this far toward the middle, so they peek in as slivers
+			sideScale: 0.88,
+			slideMs: 600,
+			flyMs: 520, // grid cell <-> middle of the screen
+			fadeMs: 300,
+			bob: { amplitude: 16, period: 4 }, // px peak to peak, seconds
+			swipePx: 40,
+			name: {
+				font: '"Times New Roman", Times, Georgia, serif',
+				size: 'clamp(1rem, 2.2vw, 1.4rem)',
+				letterSpacing: '0.32em',
+			},
+		},
 		bob: {
 			amplitude: [8, 12], // px, peak to peak (±4–6)
 			period: [3, 4], // seconds

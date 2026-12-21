@@ -2,8 +2,9 @@
 // overlay shell (ModelingGalleryMediaOverlay.svelte) handles everything around it.
 //
 // A viewer gets { piece, titleId, reducedMotion, onClose } as props, must render an element with
-// id={titleId} that names the dialog, and may export handleKey(e), returning true for keys it used
-// (arrows, or Esc to step back a level before the shell closes).
+// id={titleId} that names the dialog, and may export
+//   handleKey(e)   return true for keys it used (arrows)
+//   handleClose()  return true if it stepped back a level instead (close button, Esc, backdrop)
 //
 // variant: 'stage' (dark, dimmed backdrop; click outside to close) or 'screen' (fills the viewport).
 

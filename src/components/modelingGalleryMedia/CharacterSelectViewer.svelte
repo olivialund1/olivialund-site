@@ -2,6 +2,7 @@
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { backShading, createSpin, kick, step } from '../../lib/modelingGallery/cardSpin';
 	import { GALLERY } from '../../lib/modelingGallery/config';
+	import CharacterDetail from './CharacterDetail.svelte';
 
 	// media type "character-select": a white screen of cut-out figures that bob and spin like
 	// playing cards. A sweep of the cursor (or a finger) across them sets off a wave of spins.
@@ -130,8 +131,10 @@
 	// the finger ourselves. A horizontal swipe spins every card it crosses; vertical still scrolls.
 	let touch = null; // { start, x, y, swiping, current }
 	let lastPointerDown = 0;
+	let lastPointerType = 'mouse';
 	function onDown(e) {
 		lastPointerDown = e.timeStamp;
+		lastPointerType = e.pointerType;
 		lastT = 0;
 		track(e);
 		if (e.pointerType !== 'mouse') touch = { x: e.clientX, y: e.clientY, swiping: false, current: indexOf(e.target) };
@@ -160,10 +163,17 @@
 	}
 
 	// ---- Selection: the game cursor is keyboard focus ----
-	// A click, tap or Enter selects the card and spins it.
-	function activate(i) {
+	// A click or Enter opens the card in the detail view. On touch, the first tap selects and spins
+	// the card (moving the game cursor onto it) and a second tap opens it. Without the detail view,
+	// every activation just selects and spins.
+	function activate(i, e) {
 		if (swiped) {
 			swiped = false;
+			return;
+		}
+		const tap = lastPointerType !== 'mouse' && e.detail !== 0; // e.detail is 0 for Enter/Space
+		if (media.detailView && (!tap || i === selected)) {
+			openDetail(i);
 			return;
 		}
 		selected = i;
@@ -171,16 +181,54 @@
 	}
 
 	// Tab (or an arrow key moving focus) lands on a card: select it and spin it once. Focus that
-	// comes from a click is left to the click.
+	// comes from a click or tap is left to the click.
 	function onFocusIn(e) {
 		const i = indexOf(e.target);
-		if (i < 0 || i === selected) return;
+		if (i < 0 || i === selected || e.timeStamp - lastPointerDown <= 300) return;
 		selected = i;
-		if (e.timeStamp - lastPointerDown > 300) spinCard(i, CS.spin.keyboardSweep);
+		spinCard(i, CS.spin.keyboardSweep);
 	}
 
-	/** Arrow keys move the cursor around the grid, game-style. Esc is left to the shell. */
+	// ---- Detail view ----
+	let detail = null; // { start, fromRect }
+	let detailView; // the CharacterDetail instance
+	let gridHidden = false; // faded out behind the detail view
+	let flying = -1; // the grid card whose detail is flying, hidden so it isn't shown twice
+
+	function openDetail(i) {
+		if (detail) return;
+		selected = i;
+		flying = i;
+		gridHidden = true;
+		detail = { start: i, fromRect: buttons[i].getBoundingClientRect() };
+	}
+
+	/** Where card i sits in the grid, scrolled into view first (phones scroll). */
+	function cellRect(i) {
+		flying = i;
+		buttons[i].scrollIntoView({ block: 'nearest' });
+		return buttons[i].getBoundingClientRect();
+	}
+
+	async function onDetailClosed(i) {
+		detail = null;
+		flying = -1;
+		selected = i;
+		await tick();
+		buttons[i]?.focus({ preventScroll: true });
+	}
+
+	/** The close button and Esc step back from the detail view to the grid first. */
+	export function handleClose() {
+		if (!detail) return false;
+		gridHidden = false;
+		detailView?.close();
+		return true;
+	}
+
+	/** Arrow keys move the cursor around the grid, game-style (or step through the detail view). */
 	export function handleKey(e) {
+		if (detail) return detailView?.handleKey(e) ?? true;
 		const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 		const move = moves[e.key];
 		if (!move) return false;
@@ -213,12 +261,14 @@
 	class="select"
 	class:reduced={reducedMotion}
 	bind:this={rootEl}
-	style="--bg: {CS.background}; --fade: {reducedMotion ? 0 : CS.fadeMs}ms; --sel: {CS.selection.color}; --sel-w: {CS.selection.width}px; --sel-r: {CS.selection.radius}px; --sel-inset: {CS.selection.inset}px;"
+	style="--bg: {CS.background}; --fade: {reducedMotion ? 0 : CS.fadeMs}ms; --detail-fade: {CS.detail.fadeMs}ms; --sel: {CS.selection.color}; --sel-glow: {CS.selection.glow}; --sel-w: {CS.selection.width}px; --sel-r: {CS.selection.radius}px; --sel-inset: {CS.selection.inset}px;"
 >
 	<h2 id={titleId} class="sr-only">{piece.title}</h2>
 	<div
 		class="grid"
 		class:portrait
+		class:hidden={gridHidden}
+		inert={detail !== null}
 		role="group"
 		aria-label="Characters"
 		style="grid-template-columns: repeat({cols}, {cardW}px); column-gap: {CS.gap.x}px; row-gap: {CS.gap.y}px; padding: {CS.padding.top}px {CS.padding.x}px {CS.padding.bottom}px;"
@@ -233,12 +283,13 @@
 				class="card"
 				class:selected={i === selected}
 				class:hovered={i === hovered}
+				class:flying={i === flying}
 				data-index={i}
 				aria-label={card.name}
 				bind:this={buttons[i]}
 				on:pointerenter={(e) => onEnter(e, i)}
 				on:pointerleave={(e) => onLeave(e, i)}
-				on:click={() => activate(i)}
+				on:click={(e) => activate(i, e)}
 				style="width: {cardW}px; height: {cardH}px; --bob-period: {card.bobPeriod}s; --bob-delay: {bobDelay(i)}s; --bob-amp: {card.bobAmp}px;"
 			>
 				<span class="shadow"></span>
@@ -251,6 +302,18 @@
 			</button>
 		{/each}
 	</div>
+
+	{#if detail}
+		<CharacterDetail
+			bind:this={detailView}
+			{cards}
+			start={detail.start}
+			fromRect={detail.fromRect}
+			{reducedMotion}
+			getCellRect={cellRect}
+			onClosed={onDetailClosed}
+		/>
+	{/if}
 </div>
 
 <style>
@@ -280,6 +343,17 @@
 	.grid.portrait {
 		align-content: start;
 	}
+	/* Behind the detail view the grid fades out; the opened card is hidden while it flies. */
+	.grid {
+		transition: opacity var(--detail-fade);
+	}
+	.grid.hidden {
+		opacity: 0;
+	}
+	.card.flying .float,
+	.card.flying .shadow {
+		visibility: hidden;
+	}
 
 	.card {
 		position: relative;
@@ -301,6 +375,9 @@
 		position: absolute;
 		inset: var(--sel-inset);
 		border: var(--sel-w) solid var(--sel);
+		box-shadow:
+			0 0 14px 1px color-mix(in srgb, var(--sel-glow) 70%, transparent),
+			inset 0 0 10px color-mix(in srgb, var(--sel-glow) 35%, transparent);
 		border-radius: var(--sel-r);
 		opacity: 0;
 		transition: opacity 0.15s;

@@ -120,7 +120,7 @@ const essayPages = (count: number) =>
 // public/gallery/characters/characters/. Names and alt text are placeholders until the real ones
 // are chosen; `i` isn't full-length, so it stays in the data but isn't shown.
 const characterLetters = [
-	'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p',
+	'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q',
 	'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
 	'aa', 'ab', 'ac', 'ad', 'ae', 'af', 'ag', 'ah',
 ];
@@ -161,10 +161,10 @@ export const pieces: Piece[] = [
 		media: {
 			type: 'character-select',
 			cover: '/gallery/characters/cover.webp',
-			columns: 11, // landscape (32 cards, so the bottom-right cell is empty); phones get the
-			rows: 3, // transpose: 3 wide, scrolling
+			columns: 11, // landscape; phones get the transpose (3 wide, scrolling)
+			rows: 3,
 			backFinish: 'iridescent',
-			detailView: false,
+			detailView: true,
 			characters,
 		},
 	},
