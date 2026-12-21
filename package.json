@@ -20,11 +20,14 @@
     "@netlify/database": "^1.1.0",
     "astro": "^7.0.3",
     "drizzle-orm": "^1.0.0-beta.22",
+    "page-flip": "^2.0.7",
     "sharp": "^0.34.3",
     "svelte": "^5.56.4",
+    "three": "^0.187.0",
     "typescript": "^6.0.3"
   },
   "devDependencies": {
+    "@types/three": "^0.187.0",
     "drizzle-kit": "^1.0.0-beta.22"
   }
 }

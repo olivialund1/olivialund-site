@@ -1,0 +1,359 @@
+// All gallery content lives here. Swapping in real content means editing this file
+// and adding images under public/gallery/<piece-id>/ (WebP, wall covers ≤1024px).
+//
+// The room is an L (see src/lib/modelingGallery/layout.ts). Each piece hangs in a wall slot:
+//
+//             [0]
+//        ┌─────────┐
+//   [11] │ hall-1  │ [1]
+//   [10] │ hall-2  │ [2]
+//    [9] │ hall-3  │ [3]
+//        │         └─────────┐   [4] = the wing's top wall, at the inner corner
+//    [8] │ hinge      wing   │ [5]
+//        └─────────┴─────────┘
+//             [7]       [6]
+//
+// The visitor starts in the hinge, facing up the long hall toward slot 0. Headings are in degrees:
+// 0 looks up the hall, and headings increase turning left.
+
+import { cells } from '../lib/modelingGallery/layout';
+
+export type Spot = { id: string; x: number; z: number };
+
+export type Credit = { role: string; name: string };
+
+export type PhotoPage = {
+	src: string;
+	alt: string; // required
+	caption?: string;
+	fit?: 'contain' | 'cover';
+};
+
+/** A full-body cut-out (transparent background) for the character-select piece. */
+export type Character = {
+	id: string;
+	name: string;
+	src: string; // grid-size image
+	srcLarge?: string; // for the detail view
+	alt: string;
+	brand?: string;
+	/** Shown as a game stat out of GALLERY.characterSelect.stats.priceMax; null = unknown ("???"). */
+	price?: number | null;
+	excluded?: boolean; // kept in the data but not shown
+};
+
+// How a piece opens. Each type has its own viewer (src/components/modelingGalleryMedia/registry.js).
+export type MagazineMedia = {
+	type: 'magazine';
+	cover: string; // shown in the frame on the wall
+	pages: PhotoPage[];
+};
+export type TextMagazineMedia = {
+	type: 'text-magazine';
+	color: string; // exact hex for the frame fill and cover
+	pages: string[]; // markdown, one string per page
+};
+export type CharacterSelectMedia = {
+	type: 'character-select';
+	cover: string;
+	columns: number;
+	rows: number;
+	backFinish: 'silver' | 'iridescent';
+	detailView?: boolean;
+	characters: Character[];
+};
+export type Media = MagazineMedia | TextMagazineMedia | CharacterSelectMedia;
+
+export type Piece = {
+	id: string;
+	slot: number; // wall slot, 0–11 (see the map above)
+	title: string;
+	date?: string;
+	location?: string;
+	credits?: Credit[];
+	labelShort: string; // one line on the wall plaque
+	labelBody?: string; // markdown, shown on the enlarged label card
+	media: Media;
+};
+
+/** One standing spot in the middle of each cell: hall-1 (far end) to hall-3, hinge, wing. */
+export const spots: Spot[] = cells.map((c) => ({ id: c.id, x: c.x, z: c.z }));
+
+export const startSpotId = 'hinge';
+export const startHeading = 0; // degrees: facing up the long hall
+
+/** Entry screen copy. */
+export const intro = {
+	title: 'The Gallery',
+	line: 'My Modeling Experiences',
+};
+
+// ---- Placeholder content (v1) ----
+// Images use `placeholder:<piece>:<page>:<w>x<h>` and are drawn at runtime. Real images go in
+// public/gallery/<piece-id>/ and are referenced as "/gallery/<piece-id>/<file>.webp".
+
+const labelBody = (n: number) =>
+	`Placeholder label text for piece ${n}. This is where the longer wall text goes: a few sentences ` +
+	`about the shoot, the people involved, and what the day was actually like.\n\n` +
+	`A second paragraph can add *context* or a **detail** worth lingering on. ` +
+	`[Links](https://example.com) work too.`;
+
+const photoPages = (n: number, ratios: string[]) =>
+	ratios.map((r, i) => ({
+		src: `placeholder:${n}:${i + 1}:${r}`,
+		alt: `Placeholder photograph, piece ${n}, page ${i + 1}`,
+		caption: i % 3 === 1 ? `Placeholder caption for page ${i + 1}.` : undefined,
+		fit: (r === '1x1' && i % 2 === 0 ? 'cover' : 'contain') as 'cover' | 'contain',
+	}));
+
+const filler = [
+	`Placeholder essay text. The real essay will replace this paragraph. For now it only needs to be long enough to show how a page of text sits in the magazine: the margins, the line length, and the rhythm of the paragraphs as they run down the page.`,
+	`Another paragraph of filler. It talks about nothing in particular, which is the point. Some sentences are short. Others wander on a little longer than they need to, the way a first draft does, circling a thought before finally landing on it.`,
+	`A third paragraph, with a bit of *emphasis* and a **strong** phrase, so the inline styles get exercised. The page should still feel calm and readable, like the text page of a good magazine rather than a web page.`,
+	`> A pulled quote can sit between paragraphs when an essay wants one.`,
+	`And a closing paragraph for this page. When pagination becomes automatic in a later version, these manual page breaks go away; for now each page is authored by hand in the data file.`,
+];
+
+const essayPages = (count: number) =>
+	Array.from({ length: count }, (_, i) =>
+		(i === 0 ? filler : [filler[(i + 1) % 5], filler[(i + 2) % 5], filler[(i + 4) % 5]]).join('\n\n'),
+	);
+
+// The character-select cut-outs, converted by scripts/characters.mjs into
+// public/gallery/characters/characters/. Names and alt text are placeholders until the real ones
+// are chosen; `i` isn't full-length, so it stays in the data but isn't shown.
+const characterLetters = [
+	'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q',
+	'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
+	'aa', 'ab', 'ac', 'ad', 'ae', 'af', 'ag', 'ah',
+];
+// Name, brand and price per look, from projects/model-gallery/cyc/cyc_keys - Sheet1.csv.
+// `i` isn't in the sheet (she's excluded). A null price shows as unknown.
+const characterStats: Record<string, [name: string, brand: string, price: number | null]> = {
+	a: ['Mule', 'AVAVAV', null],
+	aa: ['Peony', 'AVAVAV', 400],
+	ab: ['Amazing', 'AVAVAV', 260],
+	ac: ['Mini Bby', 'AVAVAV', 200],
+	ad: ['Barbara', 'AVAVAV', 895],
+	ae: ['Attica', 'Our Legacy', 405],
+	af: ['Pearl', 'Our Legacy', 383],
+	ag: ['Navy', 'Our Legacy', 415],
+	ah: ['Super Slim', 'Our Legacy', 266],
+	b: ['Postre', 'Paloma Wool', 115],
+	c: ['Vito', 'Paloma Wool', 161],
+	d: ['Folch', 'Paloma Wool', 190],
+	e: ['Dreamy', 'Paloma Wool', 98],
+	f: ['Ecru', 'Paloma Wool', 154],
+	g: ['Floe', 'Paloma Wool', 98],
+	h: ['Coco', 'Paloma Wool', 138],
+	j: ['Carli', 'Paloma Wool', 138],
+	k: ['Snow', 'Paloma Wool', 276],
+	l: ['Tishasu', 'Paloma Wool', 214],
+	m: ['Denys', 'Paloma Wool', 195],
+	n: ['Max', 'Paloma Wool', 108],
+	o: ['Yausi', 'Paloma Wool', 218],
+	p: ['Tubey', 'AVAVAV', 490],
+	q: ['Big Bby', 'AVAVAV', 600],
+	r: ['Pinstripe', 'AVAVAV', 450],
+	s: ['Dusk', 'AVAVAV', 460],
+	t: ['Gold Digger', 'AVAVAV', 375],
+	u: ['Filthy', 'AVAVAV', 200],
+	v: ['Black Money', 'AVAVAV', 215],
+	w: ['Martha', 'AVAVAV', 330],
+	x: ['Stone', 'AVAVAV', 315],
+	y: ['Ebony', 'AVAVAV', 375],
+	z: ['Pink Money', 'AVAVAV', 215],
+};
+
+const characters: Character[] = characterLetters.map((letters) => {
+	const [name, brand, price] = characterStats[letters] ?? [letters.toUpperCase(), undefined, null];
+	return {
+		id: letters,
+		name,
+		brand,
+		price,
+		src: `/gallery/characters/characters/${letters}.webp`,
+		srcLarge: `/gallery/characters/characters/${letters}@large.webp`,
+		alt: brand ? `${name}: full-length fashion photograph, wearing ${brand}` : `Full-length fashion photograph, look ${name}`,
+		...(letters === 'i' ? { excluded: true } : {}),
+	};
+});
+
+const credits = (...pairs: [string, string][]) => pairs.map(([role, name]) => ({ role, name }));
+
+// Ordered by slot; "Piece N" on the placeholder images is slot + 1.
+export const pieces: Piece[] = [
+	{
+		id: 'piece-1',
+		slot: 0,
+		title: 'Placeholder Title One',
+		date: '2019',
+		location: 'Placeholder City',
+		credits: credits(['Photographer', 'Placeholder Name'], ['Agency', 'Placeholder Agency']),
+		labelShort: 'A first test shoot. Placeholder line.',
+		labelBody: labelBody(1),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:1:cover:4x5',
+			pages: photoPages(1, ['4x5', '2x3', '4x5', '3x2', '4x5', '2x3']),
+		},
+	},
+	{
+		id: 'characters',
+		slot: 1,
+		title: 'Character Select',
+		labelShort: 'Choose your character. Placeholder line.',
+		labelBody: labelBody(2),
+		media: {
+			type: 'character-select',
+			cover: '/gallery/characters/cover.webp',
+			columns: 11, // landscape; phones get the transpose (3 wide, scrolling)
+			rows: 3,
+			backFinish: 'iridescent',
+			detailView: true,
+			characters,
+		},
+	},
+	{
+		id: 'essay-1',
+		slot: 2,
+		title: 'Placeholder Essay One',
+		date: '2020',
+		labelShort: 'An essay. Placeholder line.',
+		labelBody: labelBody(3),
+		media: {
+			type: 'text-magazine',
+			color: '#7A2E3A',
+			pages: essayPages(4),
+		},
+	},
+	{
+		id: 'piece-3',
+		slot: 3,
+		title: 'Placeholder Title Three',
+		date: '2020',
+		location: 'Placeholder Beach',
+		credits: credits(['Photographer', 'Placeholder Name'], ['Client', 'Placeholder Brand']),
+		labelShort: 'A campaign. Placeholder line.',
+		labelBody: labelBody(4),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:4:cover:3x2',
+			pages: photoPages(4, ['3x2', '4x5', '2x3', '4x5']),
+		},
+	},
+	{
+		id: 'piece-4',
+		slot: 4,
+		title: 'Placeholder Title Four',
+		date: '2021',
+		location: 'Placeholder Runway',
+		credits: credits(['Photographer', 'Placeholder Name'], ['Designer', 'Placeholder House']),
+		labelShort: 'A runway season. Placeholder line.',
+		labelBody: labelBody(5),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:5:cover:3x4',
+			pages: photoPages(5, ['3x4', '2x3', '2x3', '4x5', '1x1', '2x3', '4x5']),
+		},
+	},
+	{
+		id: 'essay-2',
+		slot: 5,
+		title: 'Placeholder Essay Two',
+		date: '2021',
+		labelShort: 'A second essay. Placeholder line.',
+		labelBody: labelBody(6),
+		media: {
+			type: 'text-magazine',
+			color: '#1F5560',
+			pages: essayPages(6),
+		},
+	},
+	{
+		id: 'piece-5',
+		slot: 6,
+		title: 'Placeholder Title Five',
+		date: '2022',
+		location: 'Placeholder Street',
+		credits: credits(['Photographer', 'Placeholder Name']),
+		labelShort: 'A street-cast shoot. Placeholder line.',
+		labelBody: labelBody(7),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:7:cover:4x5',
+			pages: photoPages(7, ['4x5', '4x5', '2x3', '3x2', '4x5']),
+		},
+	},
+	{
+		id: 'piece-6',
+		slot: 7,
+		title: 'Placeholder Title Six',
+		date: '2022',
+		location: 'Placeholder Desert',
+		credits: credits(['Photographer', 'Placeholder Name'], ['Stylist', 'Placeholder Name']),
+		labelShort: 'A lookbook. Placeholder line.',
+		labelBody: labelBody(8),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:8:cover:2x3',
+			pages: photoPages(8, ['2x3', '2x3', '4x5', '3x2', '2x3', '4x5', '2x3', '4x5']),
+		},
+	},
+	{
+		id: 'essay-3',
+		slot: 8,
+		title: 'Placeholder Essay Three',
+		date: '2023',
+		labelShort: 'A third essay. Placeholder line.',
+		labelBody: labelBody(9),
+		media: {
+			type: 'text-magazine',
+			color: '#C9A13B',
+			pages: essayPages(3),
+		},
+	},
+	{
+		id: 'piece-7',
+		slot: 9,
+		title: 'Placeholder Title Seven',
+		date: '2023',
+		location: 'Placeholder Hotel',
+		credits: credits(['Photographer', 'Placeholder Name'], ['Publication', 'Placeholder Magazine']),
+		labelShort: 'A cover shoot. Placeholder line.',
+		labelBody: labelBody(10),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:10:cover:4x5',
+			pages: photoPages(10, ['4x5', '2x3', '4x5', '4x5']),
+		},
+	},
+	{
+		id: 'piece-8',
+		slot: 10,
+		title: 'Placeholder Title Eight',
+		date: '2024',
+		location: 'Placeholder Garden',
+		credits: credits(['Photographer', 'Placeholder Name']),
+		labelShort: 'The last shoot. Placeholder line.',
+		labelBody: labelBody(11),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:11:cover:3x4',
+			pages: photoPages(11, ['3x4', '4x5', '2x3', '1x1', '2x3', '4x5']),
+		},
+	},
+	{
+		id: 'essay-4',
+		slot: 11,
+		title: 'Placeholder Essay Four',
+		date: '2024',
+		labelShort: 'A closing essay. Placeholder line.',
+		labelBody: labelBody(12),
+		media: {
+			type: 'text-magazine',
+			color: '#3B3270',
+			pages: essayPages(5),
+		},
+	},
+];

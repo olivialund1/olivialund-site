@@ -1,0 +1,95 @@
+---
+import BaseHead from '../../components/BaseHead.astro';
+import Header from '../../components/Header.astro';
+import ModelingGallery from '../../components/ModelingGallery.svelte';
+import { SITE_TITLE } from '../../consts';
+import { intro, pieces } from '../../data/modelingGallery';
+
+// For the no-JavaScript fallback: every piece in wall order.
+const ordered = [...pieces].sort((a, b) => a.slot - b.slot);
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead
+			title={`Modeling gallery — ${SITE_TITLE}`}
+			description="A walk-through gallery reflecting on time in the modeling industry."
+		/>
+		<!-- Unlisted until real content lands. -->
+		<meta name="robots" content="noindex" />
+		<style is:global>
+			/* The gallery is a room, so it's always dark: same values as global.css's dark block. */
+			:root {
+				color-scheme: dark;
+				--accent-green: oklch(0.85 0.10 160);
+				--accent-blue: oklch(0.85 0.10 250);
+				--accent-pink: oklch(0.85 0.10 330);
+				--accent-pink-hover: oklch(0.92 0.10 330);
+				--accent-teal: oklch(0.85 0.10 190);
+				--accent-purple: oklch(0.85 0.10 300);
+				--black: 242, 242, 240;
+				--gray: 140, 140, 140;
+				--gray-light: 35, 35, 35;
+				--gray-dark: 200, 200, 200;
+				--bg: #161616;
+				--modal-bg: #1E1E1E;
+			}
+			html,
+			body {
+				height: 100%;
+				overscroll-behavior: none;
+			}
+			body {
+				display: flex;
+				flex-direction: column;
+			}
+		</style>
+		<style>
+			main {
+				flex: 1;
+				width: 100%;
+				max-width: 100%;
+				margin: 0;
+				padding: 0;
+				min-height: 0;
+			}
+			.noscript-list {
+				width: 720px;
+				max-width: calc(100% - 2em);
+				margin: 0 auto;
+				padding: 2.5em 1em 4em;
+			}
+			.noscript-list li {
+				margin-bottom: 1.25em;
+			}
+			.noscript-list .meta {
+				opacity: 0.5;
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<h1 class="sr-only">{intro.title}</h1>
+			<ModelingGallery client:only="svelte" />
+			<noscript>
+				<section class="noscript-list">
+					<p>{intro.line}</p>
+					<p>The 3D room needs JavaScript. Here is everything in it:</p>
+					<ol>
+						{
+							ordered.map((piece) => (
+								<li>
+									<strong>{piece.title}</strong>
+									<div class="meta">{[piece.date, piece.location].filter(Boolean).join(' · ')}</div>
+									<div>{piece.labelShort}</div>
+								</li>
+							))
+						}
+					</ol>
+				</section>
+			</noscript>
+		</main>
+	</body>
+</html>
