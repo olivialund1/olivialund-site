@@ -99,6 +99,7 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 		quality = tier;
 		discs.setQuality(tier);
 		pieces.setQuality(tier);
+		gallery.setReflections(tier === 'high');
 		canvas.dataset.quality = tier;
 	}
 

@@ -4,7 +4,7 @@ import {
 	Group,
 	Mesh,
 	MeshBasicMaterial,
-	MeshLambertMaterial,
+	MeshStandardMaterial,
 	PlaneGeometry,
 	BufferAttribute,
 	BufferGeometry,
@@ -21,7 +21,7 @@ import type { Piece } from '../../data/modelingGallery';
 import { GALLERY } from './config';
 import { createPoolMaterial, createSpeckMaterial } from './glow';
 import { parsePlaceholder, placeholderCanvas } from './placeholders';
-import { apothem, headingDir, wallHeading, type GalleryScene } from './scene';
+import { FLOOR_DECAL_LAYER, apothem, headingDir, wallHeading, type GalleryScene } from './scene';
 
 const A = GALLERY.art;
 const L = GALLERY.label;
@@ -133,7 +133,10 @@ export function createPieces(
 ) {
 	const unitPlane = track.geometry(new PlaneGeometry(1, 1));
 	const frameGeo = track.geometry(new BoxGeometry(1, 1, A.frameDepth));
-	const frameMat = track.material(new MeshLambertMaterial({ color: GALLERY.colors.frame }));
+	const { frame: F } = GALLERY.materials;
+	const frameMat = track.material(
+		new MeshStandardMaterial({ color: F.color, roughness: F.roughness, metalness: 0, dithering: true }),
+	);
 	const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 	const loader = new TextureLoader();
 	const speckMat = track.material(createSpeckMaterial(S.color, S.opacity));
@@ -169,6 +172,7 @@ export function createPieces(
 		const floorPoolMat = track.material(createPoolMaterial(GALLERY.colors.pool, P.floorIntensity));
 		const floorPool = new Mesh(unitPlane, floorPoolMat);
 		floorPool.rotation.x = -Math.PI / 2;
+		floorPool.layers.set(FLOOR_DECAL_LAYER);
 		// Black specks rising off the frame, in the group's local space.
 		const speckGeo = track.geometry(new BufferGeometry());
 		speckGeo.setAttribute('position', new BufferAttribute(new Float32Array(S.count * 3), 3));

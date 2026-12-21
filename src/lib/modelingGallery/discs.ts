@@ -18,7 +18,7 @@ import {
 import type { Spot } from '../../data/modelingGallery';
 import { GALLERY } from './config';
 import { additive, noise1, outputChunks, outputPars, quadVertex, sparkleVertex, starTexture } from './glow';
-import type { GalleryScene } from './scene';
+import { FLOOR_DECAL_LAYER, type GalleryScene } from './scene';
 
 const D = GALLERY.disc;
 const TAU = Math.PI * 2;
@@ -170,6 +170,7 @@ export function createDiscs(scene: Scene, track: GalleryScene['track'], spots: S
 		const glow = new Mesh(glowGeo, glowMat);
 		glow.rotation.x = -Math.PI / 2;
 		glow.position.set(spot.x, 0.004, spot.z);
+		glow.layers.set(FLOOR_DECAL_LAYER);
 		const glint = new Sprite(
 			track.material(new SpriteMaterial({ map: starTex, color: sparkleColor, fog: false, ...additive })),
 		);

@@ -1,20 +1,33 @@
 import {
 	AmbientLight,
+	BoxGeometry,
+	BufferAttribute,
+	CircleGeometry,
 	Color,
+	CylinderGeometry,
 	Fog,
 	Mesh,
-	MeshLambertMaterial,
+	MeshBasicMaterial,
+	MeshStandardMaterial,
+	NeutralToneMapping,
 	PerspectiveCamera,
 	PlaneGeometry,
+	PMREMGenerator,
 	PointLight,
 	Scene,
 	SRGBColorSpace,
+	Vector2,
+	Vector3,
 	WebGLRenderer,
 	type BufferGeometry,
 	type Material,
 	type Texture,
 } from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GALLERY } from './config';
+import { createCoveMaterial } from './glow';
+import { createReflector } from './reflector';
+import { edgeShadeMap, plasterNormalMap, roughnessNoiseMap } from './textures';
 
 const DEG = Math.PI / 180;
 
@@ -38,13 +51,26 @@ export function wallWidth(): number {
 	return 2 * radius * Math.sin(Math.PI / wallCount);
 }
 
+/** Layer for things lying on the floor (light pools, disc glows): drawn, but not reflected. */
+export const FLOOR_DECAL_LAYER = 1;
+
+const smooth = (t: number) => {
+	const x = Math.min(Math.max(t, 0), 1);
+	return x * x * (3 - 2 * x);
+};
+
 export type GalleryScene = ReturnType<typeof createGalleryScene>;
 
 export function createGalleryScene(canvas: HTMLCanvasElement) {
-	const { room, camera: cam, colors, light } = GALLERY;
+	const { room, camera: cam, colors, light, materials: M, ao, ceilingDetail: C } = GALLERY;
+	const W = wallWidth();
+	const H = room.wallHeight;
+	const reveal = room.reveal;
 
 	const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 	renderer.outputColorSpace = SRGBColorSpace;
+	renderer.toneMapping = NeutralToneMapping;
+	renderer.toneMappingExposure = GALLERY.toneMappingExposure;
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, GALLERY.maxDpr));
 	renderer.setClearColor(colors.background);
 
@@ -55,6 +81,7 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 	const camera = new PerspectiveCamera(cam.baseVFov, 1, cam.near, cam.far);
 	camera.position.set(0, cam.height, 0);
 	camera.rotation.order = 'YXZ';
+	camera.layers.enable(FLOOR_DECAL_LAYER);
 
 	// Everything allocated here is tracked so dispose() can free it.
 	const geometries = new Set<BufferGeometry>();
@@ -75,34 +102,142 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 		},
 	};
 
+	// Soft environment highlights, so surfaces aren't flat.
+	const pmrem = new PMREMGenerator(renderer);
+	const roomEnv = new RoomEnvironment();
+	const envMap = track.texture(pmrem.fromScene(roomEnv, 0.04).texture);
+	roomEnv.dispose();
+	pmrem.dispose();
+	scene.environment = envMap;
+	scene.environmentIntensity = GALLERY.environment.intensity;
+
 	scene.add(new AmbientLight(0xffffff, light.ambient));
-	const centerLight = new PointLight(colors.pool, light.center, 0, 2);
-	centerLight.position.set(0, room.wallHeight - 0.2, 0);
+	const centerLight = new PointLight(light.color, light.center, 0, 2);
+	centerLight.position.set(0, H - 0.3, 0);
 	scene.add(centerLight);
 
-	// Walls: one plane per side, facing inward.
-	const wallGeo = track.geometry(new PlaneGeometry(wallWidth(), room.wallHeight));
-	const wallMat = track.material(new MeshLambertMaterial({ color: colors.wall }));
+	const wallNormals = Array.from({ length: room.wallCount }, (_, i) => headingDir(wallHeading(i)));
+
+	// Walls: matte plaster, darkened by vertex color toward the floor, ceiling and corners.
+	const wallH = H - reveal.height;
+	const wallGeo = track.geometry(new PlaneGeometry(W, wallH, 24, 24));
+	{
+		const pos = wallGeo.getAttribute('position');
+		const shade = new Float32Array(pos.count * 3);
+		for (let i = 0; i < pos.count; i++) {
+			const x = pos.getX(i);
+			const y = pos.getY(i) + wallH / 2; // 0 at the bottom of the wall
+			const s =
+				(1 - ao.wallBottom.strength * (1 - smooth(y / ao.wallBottom.size))) *
+				(1 - ao.wallTop.strength * (1 - smooth((wallH - y) / ao.wallTop.size))) *
+				(1 - ao.corner.strength * (1 - smooth((W / 2 - Math.abs(x)) / ao.corner.size)));
+			shade[i * 3] = shade[i * 3 + 1] = shade[i * 3 + 2] = s;
+		}
+		wallGeo.setAttribute('color', new BufferAttribute(shade, 3));
+	}
+	const plaster = track.texture(plasterNormalMap());
+	plaster.repeat.set(W / M.wall.plasterTile, wallH / M.wall.plasterTile);
+	const wallMat = track.material(
+		new MeshStandardMaterial({
+			color: M.wall.color,
+			roughness: M.wall.roughness,
+			metalness: 0,
+			normalMap: plaster,
+			normalScale: new Vector2(M.wall.normalScale, M.wall.normalScale),
+			envMapIntensity: M.wall.env,
+			vertexColors: true,
+			dithering: true,
+		}),
+	);
+	// The shadow gap: a near-black strip set back behind the bottom of each wall.
+	const revealGeo = track.geometry(new PlaneGeometry(W + 0.1, reveal.height));
+	const revealMat = track.material(new MeshBasicMaterial({ color: 0x030303 }));
+	const coveGeo = track.geometry(new PlaneGeometry(W, C.cove.height));
+	const coveMat = track.material(createCoveMaterial(colors.pool, C.cove.intensity));
 	for (let i = 0; i < room.wallCount; i++) {
 		const h = wallHeading(i);
-		const d = headingDir(h);
+		const d = wallNormals[i];
 		const wall = new Mesh(wallGeo, wallMat);
-		wall.position.set(d.x * apothem(), room.wallHeight / 2, d.z * apothem());
+		wall.position.set(d.x * apothem(), reveal.height + wallH / 2, d.z * apothem());
 		wall.rotation.y = h;
-		scene.add(wall);
+		const gap = new Mesh(revealGeo, revealMat);
+		const back = apothem() + reveal.depth;
+		gap.position.set(d.x * back, reveal.height / 2, d.z * back);
+		gap.rotation.y = h;
+		const cove = new Mesh(coveGeo, coveMat);
+		const front = apothem() - 0.002;
+		cove.position.set(d.x * front, H - C.cove.height / 2, d.z * front);
+		cove.rotation.y = h;
+		scene.add(wall, gap, cove);
 	}
 
 	// Floor and ceiling are oversized squares; the walls hide everything past the corners.
 	// Keep their vertices far from the camera: triangles with a vertex right under the eye
 	// (e.g. a disc's center) get broken depth and draw over the walls.
-	const slabGeo = track.geometry(new PlaneGeometry((room.radius + 1) * 2, (room.radius + 1) * 2));
-	const floor = new Mesh(slabGeo, track.material(new MeshLambertMaterial({ color: colors.floor })));
+	const extent = (room.radius + 1) * 2;
+	const slabGeo = track.geometry(new PlaneGeometry(extent, extent));
+	const floorRoughness = track.texture(roughnessNoiseMap(M.floor.roughnessMin, M.floor.roughnessMax));
+	floorRoughness.repeat.set(extent / M.floor.roughnessTile, extent / M.floor.roughnessTile);
+	const floorMat = track.material(
+		new MeshStandardMaterial({
+			color: M.floor.color,
+			map: track.texture(edgeShadeMap(extent, apothem(), wallNormals, ao.floorEdge.size, ao.floorEdge.strength)),
+			roughness: 1, // the map holds the actual roughness
+			roughnessMap: floorRoughness,
+			metalness: 0,
+			envMapIntensity: M.floor.env,
+			dithering: true,
+		}),
+	);
+	const floor = new Mesh(slabGeo, floorMat);
 	floor.rotation.x = -Math.PI / 2;
 	scene.add(floor);
-	const ceiling = new Mesh(slabGeo, track.material(new MeshLambertMaterial({ color: colors.ceiling })));
+	const ceilingMat = track.material(
+		new MeshStandardMaterial({
+			color: M.ceiling.color,
+			map: track.texture(edgeShadeMap(extent, apothem(), wallNormals, ao.ceilingEdge.size, ao.ceilingEdge.strength)),
+			roughness: M.ceiling.roughness,
+			metalness: 0,
+			envMapIntensity: M.ceiling.env,
+			dithering: true,
+		}),
+	);
+	const ceiling = new Mesh(slabGeo, ceilingMat);
 	ceiling.rotation.x = Math.PI / 2;
-	ceiling.position.y = room.wallHeight;
+	ceiling.position.y = H;
 	scene.add(ceiling);
+
+	// Ceiling: a slim track running round the room, with a spot fixture aimed at each wall.
+	const trackDist = apothem() - C.trackInset;
+	const trackLen = 2 * trackDist * Math.tan(Math.PI / room.wallCount);
+	const [trackW, trackH] = C.trackSize;
+	const trackGeo = track.geometry(new BoxGeometry(trackLen + trackW, trackH, trackW));
+	const metalMat = track.material(
+		new MeshStandardMaterial({ color: C.trackColor, roughness: 0.45, metalness: 0.6, dithering: true }),
+	);
+	const bodyGeo = track.geometry(
+		new CylinderGeometry(C.fixture.radius, C.fixture.radius * 0.85, C.fixture.length, 20)
+			.rotateX(Math.PI / 2)
+			.translate(0, 0, C.fixture.length / 2),
+	);
+	const lensGeo = track.geometry(new CircleGeometry(C.fixture.radius * 0.8, 20).translate(0, 0, C.fixture.length + 0.001));
+	const lensMat = track.material(new MeshBasicMaterial({ color: C.fixture.lensColor, toneMapped: false }));
+	const aim = new Vector3();
+	for (let i = 0; i < room.wallCount; i++) {
+		const d = wallNormals[i];
+		const rail = new Mesh(trackGeo, metalMat);
+		rail.position.set(d.x * trackDist, H - trackH / 2 - 0.004, d.z * trackDist);
+		rail.rotation.y = wallHeading(i);
+		const body = new Mesh(bodyGeo, metalMat);
+		body.position.set(d.x * trackDist, H - trackH - 0.02, d.z * trackDist);
+		body.lookAt(aim.set(d.x * apothem(), GALLERY.art.centerHeight + 0.4, d.z * apothem()));
+		body.add(new Mesh(lensGeo, lensMat));
+		scene.add(rail, body);
+	}
+
+	const reflector = createReflector(renderer);
+	reflector.patch(floorMat);
+	let reflections = true;
 
 	function resize(width: number, height: number) {
 		// Re-read the pixel ratio every time: browser zoom and moving to another monitor change it.
@@ -114,6 +249,7 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 		// setViewOffset sets the aspect from its full size and updates the projection.
 		camera.setViewOffset(width, height, 0, cam.horizonShift * height, width, height);
 		renderer.setSize(width, height, false);
+		reflector.setSize(canvas.width, canvas.height);
 	}
 
 	/** Horizontal field of view in radians, for mapping drag pixels to yaw. */
@@ -122,6 +258,7 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 	}
 
 	function render() {
+		if (reflections) reflector.update(scene, camera, [floor]);
 		renderer.render(scene, camera);
 	}
 
@@ -129,9 +266,24 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 		geometries.forEach((g) => g.dispose());
 		materials.forEach((m) => m.dispose());
 		textures.forEach((t) => t.dispose());
+		reflector.dispose();
 		renderer.dispose();
 		renderer.forceContextLoss();
 	}
 
-	return { renderer, scene, camera, track, resize, horizontalFov, render, dispose };
+	return {
+		renderer,
+		scene,
+		camera,
+		track,
+		resize,
+		horizontalFov,
+		render,
+		/** Planar floor reflection: on for the high tier, off for low. */
+		setReflections(on: boolean) {
+			reflections = on;
+			reflector.setEnabled(on);
+		},
+		dispose,
+	};
 }

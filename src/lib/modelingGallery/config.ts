@@ -3,7 +3,46 @@ export const GALLERY = {
 	room: {
 		radius: 6, // center to corner
 		wallCount: 8,
-		wallHeight: 3.6,
+		wallHeight: 4.5,
+		// Shadow-gap reveal: a thin recessed dark line where the walls meet the floor.
+		reveal: { height: 0.022, depth: 0.018 },
+	},
+	// Physically based room surfaces. Colors are linear-light multipliers on top of the maps.
+	materials: {
+		wall: { color: '#3b3b3b', roughness: 0.9, normalScale: 0.22, plasterTile: 1.4, env: 1 },
+		floor: { color: '#0a0a0a', roughnessMin: 0.18, roughnessMax: 0.34, roughnessTile: 2.4, env: 0.04 },
+		ceiling: { color: '#151515', roughness: 0.95, env: 0.6 },
+		frame: { color: '#0a0a0a', roughness: 0.55 },
+	},
+	// Fake soft occlusion where surfaces meet: strength is how dark it gets, size how far it reaches.
+	ao: {
+		wallBottom: { size: 0.45, strength: 0.45 },
+		wallTop: { size: 0.8, strength: 0.55 },
+		corner: { size: 0.6, strength: 0.45 },
+		floorEdge: { size: 0.7, strength: 0.5 },
+		ceilingEdge: { size: 0.9, strength: 0.4 },
+	},
+	environment: { intensity: 0.12 }, // RoomEnvironment, for soft highlights
+	toneMappingExposure: 1.6, // Neutral tone mapping; its toe deepens the darks, exposure balances it
+	// Blurred floor reflection (high tier only).
+	reflection: {
+		resolution: 0.5, // of the drawing buffer
+		blurResolution: 0.25,
+		blurRadius: 1.6,
+		strength: 0.5, // kept faint: only the brightest things (pools, discs) show as soft glows
+		f0: 0.04, // fresnel reflectance looking straight down
+		distort: 0.03,
+	},
+	ceilingDetail: {
+		trackInset: 1.25, // track runs this far in from each wall
+		trackSize: [0.05, 0.03], // width, height
+		trackColor: '#161616',
+		fixture: { radius: 0.035, length: 0.15, tilt: 35, lensColor: '#ffffff' },
+		cove: { height: 0.6, intensity: 0.05 }, // faint glow along the top of the walls
+	},
+	finish: {
+		grainOpacity: 0.09,
+		vignette: 0.42, // darkness at the corners
 	},
 	camera: {
 		height: 1.6,
@@ -36,7 +75,7 @@ export const GALLERY = {
 		hoverBrightness: 1,
 	},
 	// Black specks rising off each frame and twinkling, like the sparkles above the discs. They
-	// read as dark motes against the warm light pool. They leave from the top and outer sides only,
+	// read as dark motes against the light pool. They leave from the top and outer sides only,
 	// so they never pass over the art.
 	frameSpecks: {
 		color: '#050505',
@@ -49,7 +88,7 @@ export const GALLERY = {
 		life: [1.6, 3.2], // seconds
 		twinkleHz: [1.2, 3.5],
 	},
-	// Warm pools of light on the wall behind each piece and on the floor in front of it.
+	// Pools of light on the wall behind each piece and on the floor in front of it.
 	pool: {
 		marginX: 0.9, // wall pool width = frame + label + this
 		marginY: 1.7, // wall pool height = frame + this
@@ -95,18 +134,15 @@ export const GALLERY = {
 		warmupMs: 300,
 		measureMs: 2000,
 	},
-	// Scene neutrals derived from the site's dark tokens, plus the warm light tint.
+	// Scene neutrals derived from the site's dark tokens, plus the light color.
 	colors: {
 		background: '#0b0b0b',
-		wall: '#3a3a3a',
-		floor: '#2c2c2c',
-		ceiling: '#1a1a1a',
-		frame: '#111111',
-		label: '#e6e2da',
+		label: '#eeeeec',
 		labelText: '#161616',
-		pool: '#ffe6c2',
+		pool: '#ffffff', // neutral white light, so the walls read as white paint rather than beige
 	},
 	light: {
+		color: '#ffffff',
 		ambient: 0.5,
 		center: 14, // point light (candela) at the ceiling so walls fall off toward the corners
 		fogNear: 5,

@@ -139,3 +139,25 @@ export function createSpeckMaterial(color: string, opacity: number) {
 		toneMapped: false,
 	});
 }
+
+// Cove glow: light washing down from a hidden ceiling cove, brightest at the top of its quad.
+const coveFragment = /* glsl */ `
+	${outputPars}
+	uniform vec3 uColor;
+	uniform float uIntensity;
+	varying vec2 vUv;
+	void main() {
+		float g = pow(vUv.y, 3.0) * (1.0 - smoothstep(0.92, 1.0, abs(vUv.x * 2.0 - 1.0)));
+		gl_FragColor = vec4(uColor * g * uIntensity, 1.0);
+		${outputChunks}
+	}
+`;
+
+export function createCoveMaterial(color: string, intensity: number) {
+	return new ShaderMaterial({
+		uniforms: { uColor: { value: new Color(color) }, uIntensity: { value: intensity } },
+		vertexShader: quadVertex,
+		fragmentShader: coveFragment,
+		...additive,
+	});
+}
