@@ -573,7 +573,7 @@ The one concession: an accent color and a favicon. I've always loved stars, and 
 		font-size: 2.2rem;
 	}
 	.modal-date {
-		opacity: 0.5;
+		color: var(--text-secondary);
 		margin: 0.3em 0 1.2em;
 	}
 	.modal-body p {
