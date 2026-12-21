@@ -13,6 +13,10 @@
 	let theme = readTheme();
 	applyGalleryVariant(theme);
 	let themeObserver;
+	/** The old room's last frame, laid over the rebuilt one and faded out like the lights changing. */
+	let veilEl;
+	/** null, or { dir: 'on' | 'off', run } while the veil is up; run starts its fade. */
+	let veil = null;
 
 	let rootEl;
 	let canvasEl;
@@ -88,18 +92,19 @@
 		// ?quality=high|low forces a tier for testing; otherwise the gallery measures and picks.
 		const param = new URLSearchParams(window.location.search).get('quality');
 		forcedQuality = param === 'high' || param === 'low' ? param : undefined;
-		build(startSpotId, startHeading);
+		build({ spotId: startSpotId, heading: startHeading });
 		themeObserver = new MutationObserver(onThemeChange);
 		themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 	});
 
-	function build(spotId, heading) {
+	function build(view) {
 		try {
 			gallery = mountGallery(canvasEl, {
 				spots,
 				pieces,
-				startSpotId: spotId,
-				startHeading: heading,
+				startSpotId: view.spotId,
+				startHeading: view.heading,
+				startPitch: view.pitch,
 				quality: forcedQuality,
 				onOpen: open,
 			});
@@ -113,17 +118,32 @@
 
 	// The room's palette is baked into its materials, so a theme switch rebuilds it from where the
 	// visitor stands. Disposing drops the WebGL context, so the {#key} gives it a fresh canvas.
+	// In the room, the old frame stays on top and fades out: the lights dim to dark, or flicker
+	// on to light. Behind the entry screen, the list or an overlay, nobody sees the room, so no veil.
 	async function onThemeChange() {
 		const next = readTheme();
 		if (next === theme) return;
 		const view = gallery?.view;
+		if (gallery && mode === 'room' && !overlay && veilEl) {
+			gallery.snapshot(veilEl);
+			veil = { dir: next === 'light' ? 'on' : 'off', run: false };
+		}
 		gallery?.dispose();
 		gallery = null;
 		theme = next;
 		applyGalleryVariant(theme);
-		if (!webgl || !view) return;
+		if (!webgl || !view) {
+			veil = null;
+			return;
+		}
 		await tick();
-		build(view.spotId, view.heading);
+		// Building takes a moment; paint the page in its new theme first, the veil holding the room.
+		if (veil) await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+		build(view);
+		if (!veil) return;
+		// Let the new room draw its first frame (and compile its shaders) under the veil.
+		await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+		if (veil) veil = { ...veil, run: true };
 	}
 
 	// No View Transitions on this site, so unmount (and full navigation) is the only teardown needed.
@@ -145,6 +165,15 @@
 				inert={mode !== 'room' || overlay !== null}
 			></canvas>
 		{/key}
+		<canvas
+			class="veil"
+			class:up={veil}
+			class:on={veil?.run && veil.dir === 'on'}
+			class:off={veil?.run && veil.dir === 'off'}
+			bind:this={veilEl}
+			aria-hidden="true"
+			on:animationend={() => (veil = null)}
+		></canvas>
 	{/if}
 
 	{#if mode === 'entry'}
@@ -182,6 +211,56 @@
 		user-select: none;
 		-webkit-user-select: none;
 		-webkit-tap-highlight-color: transparent;
+	}
+	.veil {
+		position: absolute;
+		inset: 0;
+		display: none;
+		pointer-events: none;
+	}
+	.veil.up {
+		display: block;
+	}
+	/* Lights off: the white room dims away, slow at first, like a dimmer turned down. */
+	.veil.off {
+		animation: lights-off 700ms cubic-bezier(0.45, 0, 0.75, 1) forwards;
+	}
+	/* Lights on: the dark room gives way with two soft flickers, like gallery lights warming up.
+	   Two dips within a second, and never down to black: well under flash thresholds. */
+	.veil.on {
+		animation: lights-on 950ms linear forwards;
+	}
+	@keyframes lights-off {
+		to {
+			opacity: 0;
+		}
+	}
+	@keyframes lights-on {
+		0% {
+			opacity: 1;
+		}
+		10% {
+			opacity: 0.55;
+		}
+		18% {
+			opacity: 0.95;
+		}
+		32% {
+			opacity: 0.4;
+		}
+		40% {
+			opacity: 0.75;
+			animation-timing-function: ease-in-out; /* then settles fully on */
+		}
+		100% {
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.veil.on,
+		.veil.off {
+			animation: lights-off 250ms linear forwards;
+		}
 	}
 	.link {
 		padding: 0;

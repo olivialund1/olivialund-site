@@ -15,6 +15,7 @@ export interface MountOptions {
 	pieces: Piece[];
 	startSpotId: string;
 	startHeading: number; // degrees
+	startPitch?: number; // degrees
 	/** Force a tier (from ?quality=); otherwise start high and measure. */
 	quality?: Quality;
 	/** A piece or its wall label was clicked. */
@@ -212,6 +213,7 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 		requestRender,
 		start: { x: start.x, z: start.z },
 		startHeading: opts.startHeading * DEG,
+		startPitch: (opts.startPitch ?? 0) * DEG,
 		onTap(x, y) {
 			const target = pick(x, y);
 			if (target) {
@@ -281,7 +283,18 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 		},
 		/** Where the visitor stands and faces, so a rebuilt room can start from the same view. */
 		get view() {
-			return { spotId: currentSpotId, heading: controls.heading / DEG };
+			return { spotId: currentSpotId, heading: controls.heading / DEG, pitch: controls.pitch / DEG };
+		},
+		/**
+		 * Draws the current frame into a 2D canvas, for a cross-fade while the room is rebuilt.
+		 * Renders first: without preserveDrawingBuffer the WebGL canvas is only readable straight after.
+		 */
+		snapshot(target: HTMLCanvasElement) {
+			applyCamera();
+			gallery.render();
+			target.width = canvas.width;
+			target.height = canvas.height;
+			target.getContext('2d')?.drawImage(canvas, 0, 0);
 		},
 		setInputEnabled(value: boolean) {
 			controls.setEnabled(value);

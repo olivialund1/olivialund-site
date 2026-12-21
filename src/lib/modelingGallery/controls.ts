@@ -20,6 +20,7 @@ export interface ControlsOptions {
 	onHoverEnd: () => void;
 	start: Vec2;
 	startHeading: number; // radians
+	startPitch?: number; // radians
 }
 
 export type Controls = ReturnType<typeof createControls>;
@@ -43,7 +44,7 @@ export function createControls(opts: ControlsOptions) {
 	const T = GALLERY.turn;
 	const pitchMax = T.pitchUp * DEG;
 	const pitchMin = -T.pitchDown * DEG;
-	let pitch = 0; // radians, positive = up
+	let pitch = opts.startPitch ?? 0; // radians, positive = up
 	let pitchVelocity = 0;
 	let leveling = false;
 
