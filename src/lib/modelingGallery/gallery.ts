@@ -128,6 +128,22 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 		measurePrev = measureStart = measureFrames = measureTotal = 0;
 	}
 
+	// Reduced motion: instead of gliding, fade the room out, jump, and fade back in.
+	let fadeTimer = 0;
+	function fadeTo(spot: Spot) {
+		const ms = GALLERY.reducedMotionFadeMs;
+		canvas.style.transition = `opacity ${ms}ms linear`;
+		canvas.style.opacity = '0';
+		fadeTimer = window.setTimeout(() => {
+			controls.jumpTo(spot);
+			canvas.style.opacity = '1';
+			fadeTimer = window.setTimeout(() => {
+				fadeTimer = 0;
+				canvas.style.transition = '';
+			}, ms);
+		}, ms);
+	}
+
 	// Discs: the one you're standing on (or gliding to) can't be picked; it fades out as you near it.
 	const discs = createDiscs(gallery.scene, gallery.track, opts.spots);
 	discs.setMotion(!reducedMotion);
@@ -142,9 +158,11 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 			enabled: () => h.spot.id !== currentSpotId && h.fade > 0.5,
 			setHover: h.setHover,
 			activate: () => {
+				if (fadeTimer) return; // mid-fade
 				h.ripple();
 				currentSpotId = h.spot.id;
-				controls.glideTo(h.spot);
+				if (reducedMotion) fadeTo(h.spot);
+				else controls.glideTo(h.spot);
 			},
 		})),
 		...pieces.handles.map((h) => ({
@@ -277,6 +295,7 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 		dispose() {
 			if (frame) cancelAnimationFrame(frame);
 			if (hoverFrame) cancelAnimationFrame(hoverFrame);
+			clearTimeout(fadeTimer);
 			resizeObserver.disconnect();
 			dprQuery?.removeEventListener('change', onDprChange);
 			document.removeEventListener('visibilitychange', onVisibility);

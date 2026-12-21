@@ -45,6 +45,12 @@ export const spots: Spot[] = [
 export const startSpotId = 'center';
 export const startHeading = 0; // degrees
 
+/** Entry screen copy (placeholder). */
+export const intro = {
+	title: 'Placeholder Gallery Title',
+	line: 'A placeholder line about what this room holds.',
+};
+
 // ---- Placeholder content (v1) ----
 // Images use `placeholder:<piece>:<page>:<w>x<h>` and are drawn at runtime. Real images go in
 // public/gallery/<piece-id>/ and are referenced as "/gallery/<piece-id>/<file>.webp".

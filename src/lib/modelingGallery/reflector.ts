@@ -13,6 +13,7 @@ import {
 	PlaneGeometry,
 	Scene,
 	ShaderMaterial,
+	UnsignedByteType,
 	Vector2,
 	Vector3,
 	WebGLRenderTarget,
@@ -50,7 +51,15 @@ export function createReflector(renderer: WebGLRenderer) {
 	const virtualCamera = new PerspectiveCamera();
 	virtualCamera.layers.set(0); // floor-level decals live on layer 1 and aren't reflected
 	const textureMatrix = new Matrix4();
-	const targetOptions = { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter };
+	// Half-float keeps the dark reflection from banding, but not every GPU can render to it (some
+	// older iPhones); the reflection is blurred and faint, so 8-bit is a fine fallback.
+	const halfFloat =
+		renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+	const targetOptions = {
+		type: halfFloat ? HalfFloatType : UnsignedByteType,
+		minFilter: LinearFilter,
+		magFilter: LinearFilter,
+	};
 	const sceneTarget = new WebGLRenderTarget(1, 1, { ...targetOptions, depthBuffer: true });
 	const blurA = new WebGLRenderTarget(1, 1, { ...targetOptions, depthBuffer: false });
 	const blurB = new WebGLRenderTarget(1, 1, { ...targetOptions, depthBuffer: false });

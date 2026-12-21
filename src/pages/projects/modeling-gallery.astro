@@ -3,6 +3,10 @@ import BaseHead from '../../components/BaseHead.astro';
 import Header from '../../components/Header.astro';
 import ModelingGallery from '../../components/ModelingGallery.svelte';
 import { SITE_TITLE } from '../../consts';
+import { intro, pieces } from '../../data/modelingGallery';
+
+// For the no-JavaScript fallback: every piece in wall order.
+const ordered = [...pieces].sort((a, b) => a.slot - b.slot);
 ---
 
 <!doctype html>
@@ -50,12 +54,42 @@ import { SITE_TITLE } from '../../consts';
 				padding: 0;
 				min-height: 0;
 			}
+			.noscript-list {
+				width: 720px;
+				max-width: calc(100% - 2em);
+				margin: 0 auto;
+				padding: 2.5em 1em 4em;
+			}
+			.noscript-list li {
+				margin-bottom: 1.25em;
+			}
+			.noscript-list .meta {
+				opacity: 0.5;
+			}
 		</style>
 	</head>
 	<body>
 		<Header />
 		<main>
+			<h1 class="sr-only">{intro.title}</h1>
 			<ModelingGallery client:only="svelte" />
+			<noscript>
+				<section class="noscript-list">
+					<p>{intro.line}</p>
+					<p>The 3D room needs JavaScript. Here is everything in it:</p>
+					<ol>
+						{
+							ordered.map((piece) => (
+								<li>
+									<strong>{piece.title}</strong>
+									<div class="meta">{[piece.date, piece.location].filter(Boolean).join(' · ')}</div>
+									<div>{piece.labelShort}</div>
+								</li>
+							))
+						}
+					</ol>
+				</section>
+			</noscript>
 		</main>
 	</body>
 </html>

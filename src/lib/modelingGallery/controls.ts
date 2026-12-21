@@ -245,6 +245,17 @@ export function createControls(opts: ControlsOptions) {
 			if (!held.up && !held.down && dragAxis !== 'y') leveling = pitch !== 0;
 			requestRender();
 		},
+		/** Move instantly, arriving level (reduced motion: the gallery fades around this). */
+		jumpTo(to: Vec2) {
+			glide = null;
+			pos.x = to.x;
+			pos.z = to.z;
+			vel = { x: 0, z: 0 };
+			pitch = 0;
+			pitchVelocity = 0;
+			leveling = false;
+			requestRender();
+		},
 		setEnabled(value: boolean) {
 			enabled = value;
 			if (!value) releaseKeys();
