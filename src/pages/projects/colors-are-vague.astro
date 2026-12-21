@@ -5,20 +5,15 @@ import ColorHysteresisAverageReveal from '../../components/ColorHysteresisAverag
 import ColorHysteresisPopulationStrip from '../../components/ColorHysteresisPopulationStrip.svelte';
 import ColorHysteresisTippingPointComparison from '../../components/ColorHysteresisTippingPointComparison.svelte';
 import ColorHysteresisTheoryPoll from '../../components/ColorHysteresisTheoryPoll.svelte';
-import BaseHead from '../../components/BaseHead.astro';
-import Footer from '../../components/Footer.astro';
-import Header from '../../components/Header.astro';
 import { SITE_TITLE } from '../../consts';
+import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SHADES } from '../../lib/colorHysteresis';
 ---
 
-<!doctype html>
-<html lang="en">
-	<head>
-		<BaseHead
-			title={`Colors are vague — ${SITE_TITLE}`}
-			description="An experiment in perceptual switch-points across a blue-to-green color gradient."
-		/>
+<BaseLayout
+	title={`Colors are vague — ${SITE_TITLE}`}
+	description="An experiment in perceptual switch-points across a blue-to-green color gradient."
+>
 		<style>
 			main {
 				width: 960px;
@@ -68,9 +63,6 @@ import { SHADES } from '../../lib/colorHysteresis';
 				text-transform: uppercase;
 			}
 		</style>
-	</head>
-	<body>
-		<Header />
 		<main>
 			<section class="prose intro">
 				<h1>Colors are vague</h1>
@@ -227,6 +219,4 @@ import { SHADES } from '../../lib/colorHysteresis';
 				<p class="signoff">Best,<br /><em>Olivia</em></p>
 			</section>
 		</main>
-		<Footer />
-	</body>
-</html>
+</BaseLayout>

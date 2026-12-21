@@ -1,57 +1,48 @@
 ---
-import BaseHead from '../../components/BaseHead.astro';
-import Footer from '../../components/Footer.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
-import Header from '../../components/Header.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
 import { projects } from '../../data/projects';
+import BaseLayout from '../../layouts/BaseLayout.astro';
 ---
 
-<!doctype html>
-<html lang="en">
-	<head>
-		<BaseHead title={`Projects — ${SITE_TITLE}`} description={SITE_DESCRIPTION} />
-		<style>
-			ul {
-				list-style: none;
-				margin: 0;
-				padding: 0;
+<BaseLayout title={`Projects — ${SITE_TITLE}`} description={SITE_DESCRIPTION}>
+	<main>
+		<h1>Projects</h1>
+		<ul>
+			{
+				projects.map((project) => (
+					<li>
+						<a class="title" href={project.href}>
+							{project.title}
+						</a>
+						<span class="date">
+							<FormattedDate date={new Date(project.date)} />
+						</span>
+					</li>
+				))
 			}
-			li {
-				display: flex;
-				align-items: baseline;
-				gap: 0.75em;
-				margin-bottom: 0.75em;
-			}
-			.title {
-				text-decoration: underline;
-				color: var(--text-primary);
-			}
-			.date {
-				opacity: 0.55;
-				white-space: nowrap;
-			}
-		</style>
-	</head>
-	<body>
-		<Header />
-		<main>
-			<h1>Projects</h1>
-			<ul>
-				{
-					projects.map((project) => (
-						<li>
-							<a class="title" href={project.href}>
-								{project.title}
-							</a>
-							<span class="date">
-								<FormattedDate date={new Date(project.date)} />
-							</span>
-						</li>
-					))
-				}
-			</ul>
-		</main>
-		<Footer />
-	</body>
-</html>
+		</ul>
+	</main>
+</BaseLayout>
+
+<style>
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	li {
+		display: flex;
+		align-items: baseline;
+		gap: 0.75em;
+		margin-bottom: 0.75em;
+	}
+	.title {
+		text-decoration: underline;
+		color: var(--text-primary);
+	}
+	.date {
+		color: var(--text-secondary);
+		white-space: nowrap;
+	}
+</style>

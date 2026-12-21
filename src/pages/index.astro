@@ -1,37 +1,33 @@
 ---
-import BaseHead from '../components/BaseHead.astro';
-import Header from '../components/Header.astro';
 import Orrery from '../components/Orrery.svelte';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<!doctype html>
-<html lang="en">
-	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
-		<style>
-			html,
-			body {
-				height: 100%;
-			}
-			body {
-				display: flex;
-				flex-direction: column;
-			}
-			main {
-				flex: 1;
-				width: 100%;
-				max-width: 100%;
-				margin: 0;
-				padding: 0;
-				min-height: 0;
-			}
-		</style>
-	</head>
-	<body>
-		<Header />
-		<main>
-			<Orrery client:load />
-		</main>
-	</body>
-</html>
+<BaseLayout title={SITE_TITLE} description={SITE_DESCRIPTION} footer={false}>
+	<main>
+		<Orrery client:load />
+	</main>
+</BaseLayout>
+
+<style is:global>
+	/* Full-viewport orrery: only this page's CSS bundle includes these. */
+	html,
+	body {
+		height: 100%;
+	}
+	body {
+		display: flex;
+		flex-direction: column;
+	}
+</style>
+<style>
+	main {
+		flex: 1;
+		width: 100%;
+		max-width: 100%;
+		margin: 0;
+		padding: 0;
+		min-height: 0;
+	}
+</style>

@@ -1,8 +1,6 @@
 ---
-import BaseHead from '../components/BaseHead.astro';
-import Footer from '../components/Footer.astro';
-import Header from '../components/Header.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import BaseLayout from '../layouts/BaseLayout.astro';
 
 const links = [
 	{ label: 'linkedin', href: 'https://www.linkedin.com/in/olivialund13/' },
@@ -14,44 +12,37 @@ const links = [
 ];
 ---
 
-<!doctype html>
-<html lang="en">
-	<head>
-		<BaseHead title={`Links — ${SITE_TITLE}`} description={SITE_DESCRIPTION} />
-		<style>
-			ul {
-				list-style: none;
-				margin: 0;
-				padding: 0;
+<BaseLayout title={`Links — ${SITE_TITLE}`} description={SITE_DESCRIPTION}>
+	<main>
+		<h1>Links</h1>
+		<ul>
+			{
+				links.map((link) => (
+					<li>
+						<a href={link.href} target="_blank" rel="noopener noreferrer">
+							{link.label}
+						</a>
+					</li>
+				))
 			}
-			li {
-				margin-bottom: 0.75em;
-			}
-			a {
-				text-decoration: underline;
-				color: var(--text-primary);
-			}
-			a:hover {
-				color: var(--accent);
-			}
-		</style>
-	</head>
-	<body>
-		<Header />
-		<main>
-			<h1>Links</h1>
-			<ul>
-				{
-					links.map((link) => (
-						<li>
-							<a href={link.href} target="_blank" rel="noopener noreferrer">
-								{link.label}
-							</a>
-						</li>
-					))
-				}
-			</ul>
-		</main>
-		<Footer />
-	</body>
-</html>
+		</ul>
+	</main>
+</BaseLayout>
+
+<style>
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	li {
+		margin-bottom: 0.75em;
+	}
+	a {
+		text-decoration: underline;
+		color: var(--text-primary);
+	}
+	a:hover {
+		color: var(--accent);
+	}
+</style>

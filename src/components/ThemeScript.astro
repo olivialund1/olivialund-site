@@ -1,0 +1,28 @@
+---
+// Runs in <head> before first paint so the page never flashes the wrong
+// theme. A page locked through BaseLayout's `theme` prop already has
+// data-theme set by the server, plus data-theme-lock, so this leaves it alone.
+---
+
+<script is:inline>
+	(() => {
+		const root = document.documentElement;
+		if (root.hasAttribute('data-theme-lock')) return;
+
+		const read = () => {
+			try {
+				const v = localStorage.getItem('theme');
+				return v === 'light' || v === 'dark' ? v : null;
+			} catch {
+				return null;
+			}
+		};
+		const system = window.matchMedia('(prefers-color-scheme: dark)');
+		root.dataset.theme = read() ?? (system.matches ? 'dark' : 'light');
+
+		// Until the visitor picks a theme, keep following the system setting.
+		system.addEventListener('change', (e) => {
+			if (!read()) root.dataset.theme = e.matches ? 'dark' : 'light';
+		});
+	})();
+</script>

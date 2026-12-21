@@ -1,6 +1,13 @@
 ---
 import { SITE_TITLE } from '../consts';
 import HeaderLink from './HeaderLink.astro';
+import ThemeToggle from './ThemeToggle.astro';
+
+interface Props {
+	showThemeToggle?: boolean;
+}
+
+const { showThemeToggle = true } = Astro.props;
 ---
 
 <header>
@@ -10,6 +17,7 @@ import HeaderLink from './HeaderLink.astro';
 			<HeaderLink href="/">Home</HeaderLink>
 			<HeaderLink href="/projects">Projects</HeaderLink>
 			<HeaderLink href="/links">Links</HeaderLink>
+			{showThemeToggle && <ThemeToggle />}
 		</div>
 	</nav>
 </header>
@@ -36,5 +44,9 @@ import HeaderLink from './HeaderLink.astro';
 	.internal-links {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
+	}
+	.internal-links :global(.theme-toggle) {
+		margin-left: 0.5em;
 	}
 </style>

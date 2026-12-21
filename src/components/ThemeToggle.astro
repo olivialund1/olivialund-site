@@ -1,0 +1,65 @@
+---
+// Text button that names the theme it switches *to*. The visible word comes
+// from CSS (keyed off html[data-theme]) so it is right from first paint; the
+// script keeps aria-label in step and saves the choice.
+---
+
+<button type="button" class="theme-toggle label" data-theme-toggle aria-label="Switch to dark mode">
+	<span class="to-dark" aria-hidden="true">Dark</span>
+	<span class="to-light" aria-hidden="true">Light</span>
+</button>
+
+<script is:inline>
+	(() => {
+		const root = document.documentElement;
+		const button = document.querySelector('[data-theme-toggle]');
+		if (!button) return;
+		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+		let fadeTimer;
+
+		const sync = () => {
+			const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+			button.setAttribute('aria-label', `Switch to ${next} mode`);
+		};
+
+		button.addEventListener('click', () => {
+			const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+			if (!reduceMotion.matches) {
+				root.classList.add('theme-transition');
+				clearTimeout(fadeTimer);
+				fadeTimer = setTimeout(() => root.classList.remove('theme-transition'), 250);
+			}
+			root.dataset.theme = next;
+			try {
+				localStorage.setItem('theme', next);
+			} catch {
+				// Storage blocked: the toggle still works for this page view.
+			}
+		});
+
+		// Covers clicks and system changes picked up by the head script.
+		new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+		sync();
+	})();
+</script>
+
+<style>
+	.theme-toggle {
+		padding: 0;
+		border: none;
+		background: none;
+		color: var(--text-primary);
+		cursor: pointer;
+	}
+	.theme-toggle:hover {
+		text-decoration: underline;
+	}
+	:global(html[data-theme='dark']) .to-dark,
+	:global(html:not([data-theme='dark'])) .to-light {
+		display: none;
+	}
+	/* Without JavaScript nothing sets data-theme and the button can't work. */
+	:global(html:not([data-theme])) .theme-toggle {
+		display: none;
+	}
+</style>
