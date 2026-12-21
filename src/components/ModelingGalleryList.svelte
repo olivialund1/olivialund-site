@@ -1,5 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
+	import { openLabel } from '../lib/modelingGallery/media';
 
 	export let pieces;
 	/** false when the 3D room can't run here, so there's nothing to go back to */
@@ -32,7 +33,7 @@
 					<p>{piece.labelShort}</p>
 					<div class="actions">
 						<button class="link" on:click={() => onOpen('piece', piece.id)}>
-							{piece.kind === 'essay' ? 'Read the essay' : 'Open the photographs'}
+							{openLabel(piece.media)}
 						</button>
 						<button class="link" on:click={() => onOpen('label', piece.id)}>Read the label</button>
 					</div>

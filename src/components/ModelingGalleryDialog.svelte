@@ -8,6 +8,8 @@
 	/** where focus goes back to on close */
 	export let returnFocus = null;
 	export let onClose = () => {};
+	/** Offered every key first (e.g. arrows, or Esc to step back a level); return true if it was used. */
+	export let onKey = (e) => false;
 
 	let dialogEl;
 	let closeEl;
@@ -32,6 +34,10 @@
 	}
 
 	function onKeydown(e) {
+		if (onKey(e)) {
+			e.preventDefault();
+			return;
+		}
 		if (e.key === 'Escape') {
 			e.preventDefault();
 			onClose();

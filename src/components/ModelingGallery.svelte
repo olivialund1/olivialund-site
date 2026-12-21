@@ -5,7 +5,7 @@
 	import Entry from './ModelingGalleryEntry.svelte';
 	import LabelCard from './ModelingGalleryLabelCard.svelte';
 	import GalleryList from './ModelingGalleryList.svelte';
-	import Magazine from './ModelingGalleryMagazine.svelte';
+	import MediaOverlay from './ModelingGalleryMediaOverlay.svelte';
 
 	let rootEl;
 	let canvasEl;
@@ -15,7 +15,7 @@
 	let webgl = true;
 	/** 'entry' (the black title screen), 'room', or 'list' */
 	let mode = 'entry';
-	/** The open overlay: { kind: 'label' | 'magazine', piece, returnFocus } */
+	/** The open overlay: { kind: 'label' | 'media', piece, returnFocus } */
 	let overlay = null;
 
 	$: hint = touch
@@ -36,7 +36,7 @@
 		const active = document.activeElement;
 		// Opened from the 3D room, focus goes back to the room itself.
 		const returnFocus = active && active !== document.body ? active : rootEl;
-		overlay = { kind: target === 'label' ? 'label' : 'magazine', piece, returnFocus };
+		overlay = { kind: target === 'label' ? 'label' : 'media', piece, returnFocus };
 	}
 
 	function close() {
@@ -118,8 +118,8 @@
 
 {#if overlay?.kind === 'label'}
 	<LabelCard piece={overlay.piece} returnFocus={overlay.returnFocus} onClose={close} />
-{:else if overlay?.kind === 'magazine'}
-	<Magazine piece={overlay.piece} {reducedMotion} returnFocus={overlay.returnFocus} onClose={close} />
+{:else if overlay?.kind === 'media'}
+	<MediaOverlay piece={overlay.piece} {reducedMotion} returnFocus={overlay.returnFocus} onClose={close} />
 {/if}
 
 <style>

@@ -11,6 +11,9 @@
 	export let onEnter = () => {};
 	export let onList = () => {};
 
+	// Worked out once: the fade-out runs after the props are torn down, so it mustn't read them.
+	const fadeMs = reducedMotion ? 0 : GALLERY.entry.fadeMs;
+
 	let canvasEl;
 	let titleEl;
 	let lineEl;
@@ -31,7 +34,7 @@
 	onDestroy(() => glitter?.dispose());
 </script>
 
-<div class="entry" out:fade|global={{ duration: reducedMotion ? 0 : GALLERY.entry.fadeMs }}>
+<div class="entry" out:fade|global={{ duration: fadeMs }}>
 	<canvas class="glitter" bind:this={canvasEl} aria-hidden="true"></canvas>
 	<div class="card">
 		<h2 bind:this={titleEl}>{title}</h2>

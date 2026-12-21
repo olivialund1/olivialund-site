@@ -61,7 +61,9 @@ function withBackCover(interior: MagazinePage[], back: HTMLElement, blankClass: 
 
 /** Photo magazine: cover photo with title, then one photo per page. Images load now, not before. */
 export async function buildPhotoPages(piece: Piece, revokers: (() => void)[]): Promise<MagazinePage[]> {
-	const sources = [piece.cover ?? piece.pages?.[0]?.src ?? '', ...(piece.pages ?? []).map((p) => p.src)];
+	if (piece.media.type !== 'magazine') return [];
+	const media = piece.media;
+	const sources = [media.cover, ...media.pages.map((p) => p.src)];
 	const urls = await Promise.all(
 		sources.map(async (src) => {
 			const { url, revoke } = await imageUrl(src);
@@ -76,7 +78,7 @@ export async function buildPhotoPages(piece: Piece, revokers: (() => void)[]): P
 	coverImg.alt = '';
 	cover.inner.append(coverImg, coverTitle(piece));
 
-	const interior = (piece.pages ?? []).map((p, i) => {
+	const interior = media.pages.map((p, i) => {
 		const { el, inner } = page(`mg-paper mg-photo${p.fit === 'cover' ? ' mg-fit-cover' : ''}`, false);
 		const figure = make('figure', 'mg-figure');
 		const box = make('div', 'mg-imgbox');
@@ -96,7 +98,8 @@ export async function buildPhotoPages(piece: Piece, revokers: (() => void)[]): P
 
 /** Essay magazine: flat-color cover with the title, then text pages as authored. */
 export function buildEssayPages(piece: Piece): MagazinePage[] {
-	const color = piece.color ?? '#333333';
+	if (piece.media.type !== 'text-magazine') return [];
+	const color = piece.media.color;
 	const ink = inkOn(color);
 
 	const cover = page('mg-cover mg-essay-cover', true);
@@ -104,7 +107,7 @@ export function buildEssayPages(piece: Piece): MagazinePage[] {
 	cover.inner.style.color = ink;
 	cover.inner.append(coverTitle(piece));
 
-	const interior = (piece.essayPages ?? []).map((md, i) => {
+	const interior = piece.media.pages.map((md, i) => {
 		const { el, inner } = page(`mg-paper mg-text${i === 0 ? ' mg-first' : ''}`, false);
 		const body = make('div', 'mg-body');
 		body.innerHTML = renderMarkdown(md);

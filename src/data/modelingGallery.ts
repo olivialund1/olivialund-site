@@ -29,9 +29,40 @@ export type PhotoPage = {
 	fit?: 'contain' | 'cover';
 };
 
+/** A full-body cut-out (transparent background) for the character-select piece. */
+export type Character = {
+	id: string;
+	name: string;
+	src: string; // grid-size image
+	srcLarge?: string; // for the detail view
+	alt: string;
+	excluded?: boolean; // kept in the data but not shown
+};
+
+// How a piece opens. Each type has its own viewer (src/components/modelingGalleryMedia/registry.js).
+export type MagazineMedia = {
+	type: 'magazine';
+	cover: string; // shown in the frame on the wall
+	pages: PhotoPage[];
+};
+export type TextMagazineMedia = {
+	type: 'text-magazine';
+	color: string; // exact hex for the frame fill and cover
+	pages: string[]; // markdown, one string per page
+};
+export type CharacterSelectMedia = {
+	type: 'character-select';
+	cover: string;
+	columns: number;
+	rows: number;
+	backFinish: 'silver' | 'iridescent';
+	detailView?: boolean;
+	characters: Character[];
+};
+export type Media = MagazineMedia | TextMagazineMedia | CharacterSelectMedia;
+
 export type Piece = {
 	id: string;
-	kind: 'photo' | 'essay';
 	slot: number; // wall slot, 0–11 (see the map above)
 	title: string;
 	date?: string;
@@ -39,12 +70,7 @@ export type Piece = {
 	credits?: Credit[];
 	labelShort: string; // one line on the wall plaque
 	labelBody?: string; // markdown, shown on the enlarged label card
-	// photo
-	cover?: string; // shown in the frame on the wall
-	pages?: PhotoPage[];
-	// essay
-	color?: string; // exact hex for the frame fill and cover
-	essayPages?: string[]; // markdown, one string per page
+	media: Media;
 };
 
 /** One standing spot in the middle of each cell: hall-1 (far end) to hall-3, hinge, wing. */
@@ -96,7 +122,6 @@ const credits = (...pairs: [string, string][]) => pairs.map(([role, name]) => ({
 export const pieces: Piece[] = [
 	{
 		id: 'piece-1',
-		kind: 'photo',
 		slot: 0,
 		title: 'Placeholder Title One',
 		date: '2019',
@@ -104,12 +129,14 @@ export const pieces: Piece[] = [
 		credits: credits(['Photographer', 'Placeholder Name'], ['Agency', 'Placeholder Agency']),
 		labelShort: 'A first test shoot. Placeholder line.',
 		labelBody: labelBody(1),
-		cover: 'placeholder:1:cover:4x5',
-		pages: photoPages(1, ['4x5', '2x3', '4x5', '3x2', '4x5', '2x3']),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:1:cover:4x5',
+			pages: photoPages(1, ['4x5', '2x3', '4x5', '3x2', '4x5', '2x3']),
+		},
 	},
 	{
 		id: 'piece-2',
-		kind: 'photo',
 		slot: 1,
 		title: 'Placeholder Title Two',
 		date: '2019',
@@ -117,23 +144,27 @@ export const pieces: Piece[] = [
 		credits: credits(['Photographer', 'Placeholder Name'], ['Publication', 'Placeholder Magazine']),
 		labelShort: 'An early editorial. Placeholder line.',
 		labelBody: labelBody(2),
-		cover: 'placeholder:2:cover:2x3',
-		pages: photoPages(2, ['2x3', '4x5', '1x1', '2x3', '3x4', '4x5', '3x2', '2x3', '4x5', '2x3']),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:2:cover:2x3',
+			pages: photoPages(2, ['2x3', '4x5', '1x1', '2x3', '3x4', '4x5', '3x2', '2x3', '4x5', '2x3']),
+		},
 	},
 	{
 		id: 'essay-1',
-		kind: 'essay',
 		slot: 2,
 		title: 'Placeholder Essay One',
 		date: '2020',
 		labelShort: 'An essay. Placeholder line.',
 		labelBody: labelBody(3),
-		color: '#7A2E3A',
-		essayPages: essayPages(4),
+		media: {
+			type: 'text-magazine',
+			color: '#7A2E3A',
+			pages: essayPages(4),
+		},
 	},
 	{
 		id: 'piece-3',
-		kind: 'photo',
 		slot: 3,
 		title: 'Placeholder Title Three',
 		date: '2020',
@@ -141,12 +172,14 @@ export const pieces: Piece[] = [
 		credits: credits(['Photographer', 'Placeholder Name'], ['Client', 'Placeholder Brand']),
 		labelShort: 'A campaign. Placeholder line.',
 		labelBody: labelBody(4),
-		cover: 'placeholder:4:cover:3x2',
-		pages: photoPages(4, ['3x2', '4x5', '2x3', '4x5']),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:4:cover:3x2',
+			pages: photoPages(4, ['3x2', '4x5', '2x3', '4x5']),
+		},
 	},
 	{
 		id: 'piece-4',
-		kind: 'photo',
 		slot: 4,
 		title: 'Placeholder Title Four',
 		date: '2021',
@@ -154,23 +187,27 @@ export const pieces: Piece[] = [
 		credits: credits(['Photographer', 'Placeholder Name'], ['Designer', 'Placeholder House']),
 		labelShort: 'A runway season. Placeholder line.',
 		labelBody: labelBody(5),
-		cover: 'placeholder:5:cover:3x4',
-		pages: photoPages(5, ['3x4', '2x3', '2x3', '4x5', '1x1', '2x3', '4x5']),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:5:cover:3x4',
+			pages: photoPages(5, ['3x4', '2x3', '2x3', '4x5', '1x1', '2x3', '4x5']),
+		},
 	},
 	{
 		id: 'essay-2',
-		kind: 'essay',
 		slot: 5,
 		title: 'Placeholder Essay Two',
 		date: '2021',
 		labelShort: 'A second essay. Placeholder line.',
 		labelBody: labelBody(6),
-		color: '#1F5560',
-		essayPages: essayPages(6),
+		media: {
+			type: 'text-magazine',
+			color: '#1F5560',
+			pages: essayPages(6),
+		},
 	},
 	{
 		id: 'piece-5',
-		kind: 'photo',
 		slot: 6,
 		title: 'Placeholder Title Five',
 		date: '2022',
@@ -178,12 +215,14 @@ export const pieces: Piece[] = [
 		credits: credits(['Photographer', 'Placeholder Name']),
 		labelShort: 'A street-cast shoot. Placeholder line.',
 		labelBody: labelBody(7),
-		cover: 'placeholder:7:cover:4x5',
-		pages: photoPages(7, ['4x5', '4x5', '2x3', '3x2', '4x5']),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:7:cover:4x5',
+			pages: photoPages(7, ['4x5', '4x5', '2x3', '3x2', '4x5']),
+		},
 	},
 	{
 		id: 'piece-6',
-		kind: 'photo',
 		slot: 7,
 		title: 'Placeholder Title Six',
 		date: '2022',
@@ -191,23 +230,27 @@ export const pieces: Piece[] = [
 		credits: credits(['Photographer', 'Placeholder Name'], ['Stylist', 'Placeholder Name']),
 		labelShort: 'A lookbook. Placeholder line.',
 		labelBody: labelBody(8),
-		cover: 'placeholder:8:cover:2x3',
-		pages: photoPages(8, ['2x3', '2x3', '4x5', '3x2', '2x3', '4x5', '2x3', '4x5']),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:8:cover:2x3',
+			pages: photoPages(8, ['2x3', '2x3', '4x5', '3x2', '2x3', '4x5', '2x3', '4x5']),
+		},
 	},
 	{
 		id: 'essay-3',
-		kind: 'essay',
 		slot: 8,
 		title: 'Placeholder Essay Three',
 		date: '2023',
 		labelShort: 'A third essay. Placeholder line.',
 		labelBody: labelBody(9),
-		color: '#C9A13B',
-		essayPages: essayPages(3),
+		media: {
+			type: 'text-magazine',
+			color: '#C9A13B',
+			pages: essayPages(3),
+		},
 	},
 	{
 		id: 'piece-7',
-		kind: 'photo',
 		slot: 9,
 		title: 'Placeholder Title Seven',
 		date: '2023',
@@ -215,12 +258,14 @@ export const pieces: Piece[] = [
 		credits: credits(['Photographer', 'Placeholder Name'], ['Publication', 'Placeholder Magazine']),
 		labelShort: 'A cover shoot. Placeholder line.',
 		labelBody: labelBody(10),
-		cover: 'placeholder:10:cover:4x5',
-		pages: photoPages(10, ['4x5', '2x3', '4x5', '4x5']),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:10:cover:4x5',
+			pages: photoPages(10, ['4x5', '2x3', '4x5', '4x5']),
+		},
 	},
 	{
 		id: 'piece-8',
-		kind: 'photo',
 		slot: 10,
 		title: 'Placeholder Title Eight',
 		date: '2024',
@@ -228,18 +273,23 @@ export const pieces: Piece[] = [
 		credits: credits(['Photographer', 'Placeholder Name']),
 		labelShort: 'The last shoot. Placeholder line.',
 		labelBody: labelBody(11),
-		cover: 'placeholder:11:cover:3x4',
-		pages: photoPages(11, ['3x4', '4x5', '2x3', '1x1', '2x3', '4x5']),
+		media: {
+			type: 'magazine',
+			cover: 'placeholder:11:cover:3x4',
+			pages: photoPages(11, ['3x4', '4x5', '2x3', '1x1', '2x3', '4x5']),
+		},
 	},
 	{
 		id: 'essay-4',
-		kind: 'essay',
 		slot: 11,
 		title: 'Placeholder Essay Four',
 		date: '2024',
 		labelShort: 'A closing essay. Placeholder line.',
 		labelBody: labelBody(12),
-		color: '#3B3270',
-		essayPages: essayPages(5),
+		media: {
+			type: 'text-magazine',
+			color: '#3B3270',
+			pages: essayPages(5),
+		},
 	},
 ];

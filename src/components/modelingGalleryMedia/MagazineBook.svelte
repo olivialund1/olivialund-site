@@ -1,16 +1,19 @@
 <script>
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { fade } from 'svelte/transition';
-	import { buildEssayPages, buildPhotoPages, fitEssayFont } from '../lib/modelingGallery/magazinePages';
-	import Dialog from './ModelingGalleryDialog.svelte';
+	import { fitEssayFont } from '../../lib/modelingGallery/magazinePages';
 
+	// The book shared by the photo and text magazines: page-flip spreads in landscape, single pages in
+	// portrait, or a crossfade pager under reduced motion.
 	export let piece;
+	export let titleId;
 	export let reducedMotion = false;
-	export let returnFocus = null;
-	export let onClose = () => {};
+	/** Builds the page templates; gets a list to push blob-URL revokers onto. */
+	export let buildPages = async (revokers) => [];
+	/** Shrink the type so every authored text page fits. */
+	export let fitText = false;
 
 	const ASPECT = 0.77; // page width / height
-	const titleId = `magazine-${piece.id}`;
 	const meta = [piece.date, piece.location].filter(Boolean).join(' · ');
 
 	let stageEl;
@@ -61,7 +64,7 @@
 	}
 
 	function fitFont() {
-		if (piece.kind === 'essay') fontPx = fitEssayFont(bookEl, pages, pageW, pageH);
+		if (fitText) fontPx = fitEssayFont(bookEl, pages, pageW, pageH);
 	}
 
 	function mountFlip(start) {
@@ -96,14 +99,17 @@
 		else index = Math.max(index - 1, 0);
 	}
 
-	function onKeydown(e) {
+	/** Called by the overlay shell with every key; arrows turn pages. */
+	export function handleKey(e) {
 		if (e.key === 'ArrowRight') {
-			e.preventDefault();
 			next();
-		} else if (e.key === 'ArrowLeft') {
-			e.preventDefault();
-			prev();
+			return true;
 		}
+		if (e.key === 'ArrowLeft') {
+			prev();
+			return true;
+		}
+		return false;
 	}
 
 	// Re-lay out on resize or rotation, keeping the current page.
@@ -129,7 +135,7 @@
 
 	onMount(async () => {
 		layout();
-		pages = piece.kind === 'essay' ? buildEssayPages(piece) : await buildPhotoPages(piece, revokers);
+		pages = await buildPages(revokers);
 		if (destroyed) return;
 		loading = false;
 		await tick();
@@ -156,42 +162,38 @@
 	});
 </script>
 
-<svelte:window on:keydown={onKeydown} />
+<div class="magazine" data-backdrop style="--paper: #FAFAF8; --ink: #111111;">
+	<header class="bar" data-backdrop>
+		<h2 id={titleId}>{piece.title}</h2>
+		{#if meta}<p>{meta}</p>{/if}
+	</header>
 
-<Dialog labelledby={titleId} variant="stage" {returnFocus} {onClose}>
-	<div class="magazine" data-backdrop style="--paper: #FAFAF8; --ink: #111111;">
-		<header class="bar" data-backdrop>
-			<h2 id={titleId}>{piece.title}</h2>
-			{#if meta}<p>{meta}</p>{/if}
-		</header>
-
-		<div class="stage" bind:this={stageEl} data-backdrop>
-			<div
-				class="book"
-				bind:this={bookEl}
-				style="width: {spread ? pageW * 2 : pageW}px; height: {pageH}px; --mg-unit: {pageH / 100}px; --mg-font: {fontPx}px;"
-			>
-				{#if loading}
-					<p class="loading">Opening…</p>
-				{:else if usePager}
-					{#key index}
-						<div class="spread" in:fade={{ duration: 180 }} out:fade={{ duration: 180 }}>
-							{#each views[index] ?? [] as i (i)}
-								<div class="slot" style="width: {pageW}px; height: {pageH}px;" use:mountPage={i}></div>
-							{/each}
-						</div>
-					{/key}
-				{/if}
-			</div>
+	<div class="stage" bind:this={stageEl} data-backdrop>
+		<div
+			class="book"
+			bind:this={bookEl}
+			style="width: {spread ? pageW * 2 : pageW}px; height: {pageH}px; --mg-unit: {pageH / 100}px; --mg-font: {fontPx}px;"
+		>
+			{#if loading}
+				<p class="loading">Opening…</p>
+			{:else if usePager}
+				{#key index}
+					<div class="spread" in:fade={{ duration: 180 }} out:fade={{ duration: 180 }}>
+						{#each views[index] ?? [] as i (i)}
+							<div class="slot" style="width: {pageW}px; height: {pageH}px;" use:mountPage={i}></div>
+						{/each}
+					</div>
+				{/key}
+			{/if}
 		</div>
-
-		<nav class="controls" aria-label="Pages" data-backdrop>
-			<button on:click={prev} disabled={loading || index <= 0} aria-label="Previous page">&lsaquo;</button>
-			<span class="status" aria-live="polite">{loading ? '' : status}</span>
-			<button on:click={next} disabled={loading || index >= last} aria-label="Next page">&rsaquo;</button>
-		</nav>
 	</div>
-</Dialog>
+
+	<nav class="controls" aria-label="Pages" data-backdrop>
+		<button on:click={prev} disabled={loading || index <= 0} aria-label="Previous page">&lsaquo;</button>
+		<span class="status" aria-live="polite">{loading ? '' : status}</span>
+		<button on:click={next} disabled={loading || index >= last} aria-label="Next page">&rsaquo;</button>
+	</nav>
+</div>
 
 <style>
 	.magazine {

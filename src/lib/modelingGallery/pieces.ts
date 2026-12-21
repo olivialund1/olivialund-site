@@ -22,6 +22,7 @@ import { GALLERY } from './config';
 import { createPoolMaterial, createSpeckMaterial } from './glow';
 import { parsePlaceholder, placeholderCanvas } from './placeholders';
 import { slots } from './layout';
+import { wallArt } from './media';
 import { FLOOR_DECAL_LAYER, type GalleryScene } from './scene';
 
 const A = GALLERY.art;
@@ -159,10 +160,11 @@ export function createPieces(
 		group.rotation.y = slot.heading;
 		scene.add(group);
 
-		// Art is unlit so it reads as lit against the dark walls. Essay fills are the exact hex:
-		// no lights, fog or tone mapping touch them.
+		// Art is unlit so it reads as lit against the dark walls. Color fills (essays) are the exact
+		// hex: no lights, fog or tone mapping touch them.
+		const wall = wallArt(piece.media);
 		const artMat = track.material(
-			new MeshBasicMaterial({ color: piece.kind === 'essay' ? piece.color : 0xffffff, toneMapped: false, fog: false }),
+			new MeshBasicMaterial({ color: wall.kind === 'color' ? wall.color : 0xffffff, toneMapped: false, fog: false }),
 		);
 		const art = new Mesh(unitPlane, artMat);
 		const frame = new Mesh(frameGeo, frameMat);
@@ -193,7 +195,7 @@ export function createPieces(
 		function layout(aspect: number) {
 			let w: number;
 			let h: number;
-			if (piece.kind === 'essay') {
+			if (wall.kind === 'color') {
 				h = A.essayHeight;
 				w = h * A.essayAspect;
 			} else {
@@ -228,8 +230,8 @@ export function createPieces(
 			art.visible = true;
 		}
 
-		if (piece.kind === 'photo' && piece.cover) {
-			const info = parsePlaceholder(piece.cover);
+		if (wall.kind === 'image') {
+			const info = parsePlaceholder(wall.src);
 			if (info) {
 				layout(info.aspect);
 				useTexture(new CanvasTexture(placeholderCanvas(info, A.maxTextureSize)));
@@ -237,7 +239,7 @@ export function createPieces(
 				// Real covers: hide the art until it loads, then fit the frame to its aspect.
 				layout(4 / 5);
 				art.visible = false;
-				loader.load(piece.cover, (tex) => {
+				loader.load(wall.src, (tex) => {
 					const img = tex.image as { width: number; height: number };
 					layout(img.width / img.height);
 					useTexture(tex);
@@ -250,6 +252,7 @@ export function createPieces(
 
 		return {
 			piece,
+			brightensOnHover: wall.kind === 'image', // color fills always stay their exact hex
 			frame,
 			plaque,
 			artMat,
@@ -289,7 +292,7 @@ export function createPieces(
 			const pool = P.intensity + (P.hoverIntensity - P.intensity) * it.hoverPiece;
 			it.wallPoolMat.uniforms.uIntensity.value = pool;
 			it.floorPoolMat.uniforms.uIntensity.value = P.floorIntensity * (pool / P.intensity);
-			if (it.piece.kind === 'photo') it.artMat.color.setScalar(1 + (A.hoverBrightness - 1) * it.hoverPiece);
+			if (it.brightensOnHover) it.artMat.color.setScalar(1 + (A.hoverBrightness - 1) * it.hoverPiece);
 			it.labelMat.color.setScalar(L.brightness + (L.hoverBrightness - L.brightness) * it.hoverLabel);
 			updateSpecks(it, dt);
 		}
