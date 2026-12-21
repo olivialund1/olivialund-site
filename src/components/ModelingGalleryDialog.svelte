@@ -3,7 +3,10 @@
 
 	/** id of the element that titles the dialog */
 	export let labelledby;
-	/** 'card' (a centered card) or 'stage' (fills the screen; the magazine draws its own book) */
+	/**
+	 * 'card' (a centered card), 'stage' (fills the screen over a dark backdrop; the magazine draws its
+	 * own book), or 'screen' (fills the screen with no backdrop; the viewer paints its own page)
+	 */
 	export let variant = 'card';
 	/** where focus goes back to on close */
 	export let returnFocus = null;
@@ -126,9 +129,13 @@
 			0 8px 24px rgba(0, 0, 0, 0.35),
 			0 24px 64px rgba(0, 0, 0, 0.45);
 	}
-	.dialog.stage {
+	.dialog.stage,
+	.dialog.screen {
 		width: 100%;
 		height: 100%;
+	}
+	.backdrop.screen {
+		background: none;
 	}
 	.close {
 		position: absolute;
@@ -154,7 +161,11 @@
 		outline-offset: 2px;
 		border-radius: 4px;
 	}
-	.dialog.stage .close {
+	.dialog.screen .close {
+		color: #111111;
+	}
+	.dialog.stage .close,
+	.dialog.screen .close {
 		top: max(0.5em, env(safe-area-inset-top));
 		right: max(0.75em, env(safe-area-inset-right));
 	}

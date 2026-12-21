@@ -116,6 +116,23 @@ const essayPages = (count: number) =>
 		(i === 0 ? filler : [filler[(i + 1) % 5], filler[(i + 2) % 5], filler[(i + 4) % 5]]).join('\n\n'),
 	);
 
+// The character-select cut-outs, converted by scripts/characters.mjs into
+// public/gallery/characters/characters/. Names and alt text are placeholders until the real ones
+// are chosen; `i` isn't full-length, so it stays in the data but isn't shown.
+const characterLetters = [
+	'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p',
+	'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
+	'aa', 'ab', 'ac', 'ad', 'ae', 'af', 'ag', 'ah',
+];
+const characters: Character[] = characterLetters.map((letters) => ({
+	id: letters,
+	name: letters.toUpperCase(),
+	src: `/gallery/characters/characters/${letters}.webp`,
+	srcLarge: `/gallery/characters/characters/${letters}@large.webp`,
+	alt: `Full-length fashion photograph, look ${letters.toUpperCase()}`,
+	...(letters === 'i' ? { excluded: true } : {}),
+}));
+
 const credits = (...pairs: [string, string][]) => pairs.map(([role, name]) => ({ role, name }));
 
 // Ordered by slot; "Piece N" on the placeholder images is slot + 1.
@@ -136,18 +153,19 @@ export const pieces: Piece[] = [
 		},
 	},
 	{
-		id: 'piece-2',
+		id: 'characters',
 		slot: 1,
-		title: 'Placeholder Title Two',
-		date: '2019',
-		location: 'Placeholder Studio',
-		credits: credits(['Photographer', 'Placeholder Name'], ['Publication', 'Placeholder Magazine']),
-		labelShort: 'An early editorial. Placeholder line.',
+		title: 'Character Select',
+		labelShort: 'Choose your character. Placeholder line.',
 		labelBody: labelBody(2),
 		media: {
-			type: 'magazine',
-			cover: 'placeholder:2:cover:2x3',
-			pages: photoPages(2, ['2x3', '4x5', '1x1', '2x3', '3x4', '4x5', '3x2', '2x3', '4x5', '2x3']),
+			type: 'character-select',
+			cover: '/gallery/characters/cover.webp',
+			columns: 8, // landscape; phones get the transpose (4 wide, scrolling)
+			rows: 4,
+			backFinish: 'silver',
+			detailView: false,
+			characters,
 		},
 	},
 	{

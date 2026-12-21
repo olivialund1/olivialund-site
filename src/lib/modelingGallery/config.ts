@@ -156,6 +156,33 @@ export const GALLERY = {
 		glint: { size: [14, 22], interval: [1.2, 2.6], duration: 0.45 },
 		fadeMs: 450, // the black screen fades away on Enter
 	},
+	// The character-select screen: a white page of cut-out figures that bob and spin like cards.
+	characterSelect: {
+		background: '#ffffff',
+		fadeMs: 400, // fade to white on open
+		aspect: 225 / 500, // card width / height: the shared canvas from scripts/characters.mjs
+		gap: { x: 10, y: 14 }, // px between cards
+		padding: { top: 64, bottom: 28, x: 24 }, // px around the grid (room for the close button)
+		// The game cursor: a rounded, playing-card-shaped outline. The site's light-theme accent pink,
+		// which has enough contrast on white.
+		selection: { color: 'oklch(0.55 0.12 330)', width: 3, radius: 14, inset: -5 },
+		bob: {
+			amplitude: [8, 12], // px, peak to peak (±4–6)
+			period: [3, 4], // seconds
+			wave: 0.18, // seconds of phase per diagonal step, so they bob in a soft wave
+			jitter: 0.5, // plus up to this much random phase
+		},
+		spin: {
+			gain: 1.1, // deg/s of spin per px/s of horizontal sweep
+			minSpeed: 720, // deg/s: even a slow pass turns the card at least once
+			maxSpeed: 1800,
+			friction: 1.6, // exponential decay per second
+			settleSpeed: 140, // below this, ease to the nearest front-facing angle ahead
+			settleMin: 0.35, // seconds
+			settleMax: 1.1,
+			keyboardSweep: 900, // px/s equivalent for a keyboard or tap spin
+		},
+	},
 	quality: {
 		frameBudgetMs: 20, // average frame time above this drops to the low tier
 		warmupMs: 300,

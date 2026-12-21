@@ -1,0 +1,439 @@
+<script>
+	import { onDestroy, onMount, tick } from 'svelte';
+	import { backShading, createSpin, kick, step } from '../../lib/modelingGallery/cardSpin';
+	import { GALLERY } from '../../lib/modelingGallery/config';
+
+	// media type "character-select": a white screen of cut-out figures that bob and spin like
+	// playing cards. A sweep of the cursor (or a finger) across them sets off a wave of spins.
+	export let piece;
+	export let titleId;
+	export let reducedMotion = false;
+
+	const CS = GALLERY.characterSelect;
+	const media = piece.media;
+	// ?back=silver|iridescent overrides the finish, for comparing them.
+	const backParam = new URLSearchParams(window.location.search).get('back');
+	const finish = backParam === 'silver' || backParam === 'iridescent' ? backParam : media.backFinish;
+	const rand = (min, max) => min + Math.random() * (max - min);
+
+	// A fresh shuffle on every visit.
+	function shuffle(list) {
+		const a = [...list];
+		for (let i = a.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[a[i], a[j]] = [a[j], a[i]];
+		}
+		return a;
+	}
+	const cards = shuffle(media.characters.filter((c) => !c.excluded)).map((c) => ({
+		...c,
+		spin: createSpin(),
+		bobPeriod: rand(CS.bob.period[0], CS.bob.period[1]),
+		bobAmp: rand(CS.bob.amplitude[0], CS.bob.amplitude[1]),
+		jitter: Math.random() * CS.bob.jitter,
+	}));
+
+	let rootEl;
+	const buttons = [];
+	const spinners = [];
+	const backs = [];
+	let cols = media.columns;
+	let cardW = 0;
+	let cardH = 0;
+	let portrait = false;
+	let selected = 0;
+	let hovered = -1; // reduced motion: hover shows the highlight instead of spinning
+
+	// Landscape uses the data's columns × rows; portrait (phones) uses the transpose and scrolls.
+	function layout() {
+		const w = rootEl.clientWidth;
+		const h = rootEl.clientHeight;
+		portrait = w < h;
+		const wide = Math.max(media.columns, media.rows);
+		const narrow = Math.min(media.columns, media.rows);
+		cols = portrait ? narrow : wide;
+		const rows = Math.ceil(cards.length / cols);
+		const fitW = (w - CS.padding.x * 2 - (cols - 1) * CS.gap.x) / cols;
+		const fitH = (h - CS.padding.top - CS.padding.bottom - (rows - 1) * CS.gap.y) / rows;
+		cardW = Math.floor(portrait ? fitW : Math.min(fitW, fitH * CS.aspect));
+		cardH = Math.floor(cardW / CS.aspect);
+	}
+
+	// Bob phase: a soft diagonal wave across the grid, plus a little randomness.
+	$: bobDelay = (i) => -(((i % cols) + Math.floor(i / cols)) * CS.bob.wave + cards[i].jitter);
+
+	// ---- Spinning ----
+	const spinning = new Set();
+	let frame = 0;
+	let last = 0;
+
+	function apply(i) {
+		const { angle } = cards[i].spin;
+		spinners[i].style.transform = `rotateY(${angle}deg)`;
+		const { band, glint, hue, shift } = backShading(angle);
+		const back = backs[i];
+		back.style.setProperty('--band', `${band}%`);
+		back.style.setProperty('--glint', glint.toFixed(3));
+		back.style.setProperty('--hue', `${hue}deg`);
+		back.style.setProperty('--shift', `${shift}%`);
+	}
+
+	function tickSpins(now) {
+		const dt = last ? Math.min((now - last) / 1000, 0.05) : 1 / 60;
+		last = now;
+		for (const i of spinning) {
+			const moving = step(cards[i].spin, dt);
+			apply(i);
+			if (!moving) spinning.delete(i);
+		}
+		if (spinning.size) frame = requestAnimationFrame(tickSpins);
+		else frame = last = 0;
+	}
+
+	function spinCard(i, sweep) {
+		if (reducedMotion || i < 0) return;
+		kick(cards[i].spin, sweep);
+		spinning.add(i);
+		if (!frame) frame = requestAnimationFrame(tickSpins);
+	}
+
+	// ---- Sweeps ----
+	// Horizontal pointer speed (px/s), smoothed; its sign gives the spin direction.
+	let sweep = 0;
+	let lastX = 0;
+	let lastT = 0;
+	function track(e) {
+		if (lastT) {
+			const dt = Math.max(e.timeStamp - lastT, 1) / 1000;
+			const v = (e.clientX - lastX) / dt;
+			// After a pause, start fresh rather than carrying the last sweep's direction.
+			sweep = dt > 0.12 ? v : sweep * 0.4 + v * 0.6;
+		}
+		lastX = e.clientX;
+		lastT = e.timeStamp;
+	}
+
+	const indexOf = (el) => (el?.closest?.('.card') ? Number(el.closest('.card').dataset.index) : -1);
+
+	// Mouse: entering a card spins it; resting on it doesn't.
+	function onEnter(e, i) {
+		if (e.pointerType !== 'mouse') return;
+		if (reducedMotion) hovered = i;
+		else spinCard(i, sweep);
+	}
+
+	function onLeave(e, i) {
+		if (hovered === i) hovered = -1;
+	}
+
+	// Touch: the browser keeps a finger's events on the card it started on, so find the card under
+	// the finger ourselves. A horizontal swipe spins every card it crosses; vertical still scrolls.
+	let touch = null; // { start, x, y, swiping, current }
+	let lastPointerDown = 0;
+	function onDown(e) {
+		lastPointerDown = e.timeStamp;
+		lastT = 0;
+		track(e);
+		if (e.pointerType !== 'mouse') touch = { x: e.clientX, y: e.clientY, swiping: false, current: indexOf(e.target) };
+	}
+
+	function onMove(e) {
+		track(e);
+		if (!touch) return;
+		if (!touch.swiping && Math.abs(e.clientX - touch.x) > 10 && Math.abs(e.clientX - touch.x) > Math.abs(e.clientY - touch.y)) {
+			touch.swiping = true;
+			spinCard(touch.current, sweep);
+		}
+		if (touch.swiping) {
+			const i = indexOf(document.elementFromPoint(e.clientX, e.clientY));
+			if (i >= 0 && i !== touch.current) {
+				touch.current = i;
+				spinCard(i, sweep);
+			}
+		}
+	}
+
+	let swiped = false; // a swipe that ends on a card isn't a tap
+	function onUp() {
+		swiped = !!touch?.swiping;
+		touch = null;
+	}
+
+	// ---- Selection: the game cursor is keyboard focus ----
+	// A click, tap or Enter selects the card and spins it.
+	function activate(i) {
+		if (swiped) {
+			swiped = false;
+			return;
+		}
+		selected = i;
+		spinCard(i, CS.spin.keyboardSweep * (sweep < 0 ? -1 : 1));
+	}
+
+	// Tab (or an arrow key moving focus) lands on a card: select it and spin it once. Focus that
+	// comes from a click is left to the click.
+	function onFocusIn(e) {
+		const i = indexOf(e.target);
+		if (i < 0 || i === selected) return;
+		selected = i;
+		if (e.timeStamp - lastPointerDown > 300) spinCard(i, CS.spin.keyboardSweep);
+	}
+
+	/** Arrow keys move the cursor around the grid, game-style. Esc is left to the shell. */
+	export function handleKey(e) {
+		const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+		const move = moves[e.key];
+		if (!move) return false;
+		const col = selected % cols;
+		const row = Math.floor(selected / cols);
+		const c = Math.min(Math.max(col + move[0], 0), cols - 1);
+		const r = Math.max(row + move[1], 0);
+		const next = r * cols + c;
+		if (next < cards.length) buttons[next].focus();
+		return true;
+	}
+
+	let resizeObserver;
+	onMount(async () => {
+		layout();
+		resizeObserver = new ResizeObserver(layout);
+		resizeObserver.observe(rootEl);
+		await tick();
+		// The top-left card starts selected, with focus, so Tab and Enter work straight away.
+		buttons[0]?.focus({ preventScroll: true });
+	});
+
+	onDestroy(() => {
+		cancelAnimationFrame(frame);
+		resizeObserver?.disconnect();
+	});
+</script>
+
+<div
+	class="select"
+	class:reduced={reducedMotion}
+	bind:this={rootEl}
+	style="--bg: {CS.background}; --fade: {reducedMotion ? 0 : CS.fadeMs}ms; --sel: {CS.selection.color}; --sel-w: {CS.selection.width}px; --sel-r: {CS.selection.radius}px; --sel-inset: {CS.selection.inset}px;"
+>
+	<h2 id={titleId} class="sr-only">{piece.title}</h2>
+	<div
+		class="grid"
+		class:portrait
+		role="group"
+		aria-label="Characters"
+		style="grid-template-columns: repeat({cols}, {cardW}px); column-gap: {CS.gap.x}px; row-gap: {CS.gap.y}px; padding: {CS.padding.top}px {CS.padding.x}px {CS.padding.bottom}px;"
+		on:pointerdown={onDown}
+		on:pointermove={onMove}
+		on:pointerup={onUp}
+		on:pointercancel={onUp}
+		on:focusin={onFocusIn}
+	>
+		{#each cards as card, i (card.id)}
+			<button
+				class="card"
+				class:selected={i === selected}
+				class:hovered={i === hovered}
+				data-index={i}
+				aria-label={card.name}
+				bind:this={buttons[i]}
+				on:pointerenter={(e) => onEnter(e, i)}
+				on:pointerleave={(e) => onLeave(e, i)}
+				on:click={() => activate(i)}
+				style="width: {cardW}px; height: {cardH}px; --bob-period: {card.bobPeriod}s; --bob-delay: {bobDelay(i)}s; --bob-amp: {card.bobAmp}px;"
+			>
+				<span class="shadow"></span>
+				<span class="float">
+					<span class="spinner" bind:this={spinners[i]}>
+						<img class="front" src={card.src} alt={card.alt} draggable="false" decoding="async" />
+						<span class="back {finish}" bind:this={backs[i]} style="--mask: url({card.src});"></span>
+					</span>
+				</span>
+			</button>
+		{/each}
+	</div>
+</div>
+
+<style>
+	.select {
+		position: absolute;
+		inset: 0;
+		overflow-x: hidden;
+		overflow-y: auto;
+		background: var(--bg);
+		animation: fade-in var(--fade) ease both;
+		/* Faint noise for the chrome gradients, so they don't band. */
+		--noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+	}
+	@keyframes fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+	.grid {
+		display: grid;
+		justify-content: center;
+		align-content: center;
+		min-height: 100%;
+		box-sizing: border-box;
+		touch-action: pan-y;
+	}
+	.grid.portrait {
+		align-content: start;
+	}
+
+	.card {
+		position: relative;
+		padding: 0;
+		border: none;
+		background: none;
+		cursor: pointer;
+		/* Each card has its own perspective, so it spins about its own axis. */
+		perspective: 1100px;
+		-webkit-tap-highlight-color: transparent;
+	}
+	.card:focus,
+	.card:focus-visible {
+		outline: none;
+	}
+	/* The game cursor: a rounded, playing-card-shaped outline. */
+	.card::after {
+		content: '';
+		position: absolute;
+		inset: var(--sel-inset);
+		border: var(--sel-w) solid var(--sel);
+		border-radius: var(--sel-r);
+		opacity: 0;
+		transition: opacity 0.15s;
+		pointer-events: none;
+	}
+	.card.selected::after,
+	.card.hovered::after {
+		opacity: 1;
+	}
+
+	.float,
+	.spinner {
+		position: absolute;
+		inset: 0;
+		will-change: transform;
+	}
+	.float {
+		animation: bob var(--bob-period) ease-in-out var(--bob-delay) infinite;
+	}
+	.spinner {
+		transform-style: preserve-3d;
+	}
+	@keyframes bob {
+		0%,
+		100% {
+			transform: translateY(calc(var(--bob-amp) * 0.5));
+		}
+		50% {
+			transform: translateY(calc(var(--bob-amp) * -0.5));
+		}
+	}
+
+	/* A soft shadow under the feet that shrinks and fades as the card rises. */
+	.shadow {
+		position: absolute;
+		bottom: 0;
+		left: 22%;
+		right: 22%;
+		height: 4%;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0));
+		filter: blur(2px);
+		animation: shadow var(--bob-period) ease-in-out var(--bob-delay) infinite;
+		will-change: transform, opacity;
+	}
+	@keyframes shadow {
+		0%,
+		100% {
+			transform: scale(1);
+			opacity: 1;
+		}
+		50% {
+			transform: scale(0.8);
+			opacity: 0.55;
+		}
+	}
+
+	.front,
+	.back {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		backface-visibility: hidden;
+		-webkit-backface-visibility: hidden;
+	}
+	.front {
+		max-width: none;
+		border-radius: 0;
+		object-fit: contain;
+		user-select: none;
+		-webkit-user-drag: none;
+	}
+	/* The back is the figure's own shape in chrome: masked to the front image's alpha. */
+	.back {
+		transform: rotateY(180deg);
+		-webkit-mask: var(--mask) center / contain no-repeat;
+		mask: var(--mask) center / contain no-repeat;
+	}
+	/* Polished metal: high-contrast chrome bands that slide as the card turns, a sharp specular band
+	   that sweeps across it, a glint near edge-on, and faint noise so the gradients don't band. */
+	.back.silver,
+	.back.iridescent {
+		--chrome: linear-gradient(
+				180deg,
+				#eef0f2 0%,
+				#8a9097 10%,
+				#f4f5f7 20%,
+				#4f555c 34%,
+				#b9bec4 46%,
+				#e7e9ec 52%,
+				#5b6168 64%,
+				#a8adb3 78%,
+				#eceef0 90%,
+				#666c73 100%
+			)
+			0 var(--shift, 50%) / 100% 220%;
+		--specular: linear-gradient(
+			100deg,
+			transparent calc(var(--band, 50%) - 16%),
+			rgba(255, 255, 255, 0.35) calc(var(--band, 50%) - 6%),
+			#ffffff var(--band, 50%),
+			rgba(255, 255, 255, 0.35) calc(var(--band, 50%) + 6%),
+			transparent calc(var(--band, 50%) + 16%)
+		);
+		filter: brightness(calc(0.9 + var(--glint, 0) * 0.6));
+	}
+	.back.silver {
+		background: var(--noise), var(--specular), var(--chrome);
+		background-blend-mode: overlay, normal, normal;
+	}
+	/* Like a CD: the same chrome with a soft rainbow, centered above the figure so it sweeps across
+	   in arcs, turning with the card. */
+	.back.iridescent {
+		background:
+			var(--noise),
+			var(--specular),
+			conic-gradient(
+				from var(--hue, 0deg) at 50% -12%,
+				hsl(330 55% 68% / 0.8),
+				hsl(40 55% 68% / 0.8),
+				hsl(110 40% 66% / 0.8),
+				hsl(190 55% 68% / 0.8),
+				hsl(265 50% 70% / 0.8),
+				hsl(330 55% 68% / 0.8)
+			),
+			var(--chrome);
+		background-blend-mode: overlay, normal, overlay, normal;
+	}
+
+	/* Reduced motion: no bobbing, no spins; hover and focus show the cursor outline instead. */
+	.reduced .float,
+	.reduced .shadow {
+		animation: none;
+	}
+</style>

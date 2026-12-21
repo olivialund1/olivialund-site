@@ -10,4 +10,5 @@
 export const viewers = {
 	magazine: { variant: 'stage', load: () => import('./MagazineViewer.svelte') },
 	'text-magazine': { variant: 'stage', load: () => import('./TextMagazineViewer.svelte') },
+	'character-select': { variant: 'screen', load: () => import('./CharacterSelectViewer.svelte') },
 };
