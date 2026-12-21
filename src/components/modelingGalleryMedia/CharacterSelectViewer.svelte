@@ -412,23 +412,39 @@
 		background: var(--noise), var(--specular), var(--chrome);
 		background-blend-mode: overlay, normal, normal;
 	}
-	/* Like a CD: the same chrome with a soft rainbow, centered above the figure so it sweeps across
-	   in arcs, turning with the card. */
+	/* Like a CD: a faded, pastel rainbow that repeats as it fans out from a point above the figure
+	   and turns with the card, over a lighter chrome. The rainbow takes the chrome's light and dark
+	   (color blend), so it still reads as metal; a few mid-grey bands keep the figure clear on white. */
 	.back.iridescent {
 		background:
 			var(--noise),
 			var(--specular),
-			conic-gradient(
-				from var(--hue, 0deg) at 50% -12%,
-				hsl(330 55% 68% / 0.8),
-				hsl(40 55% 68% / 0.8),
-				hsl(110 40% 66% / 0.8),
-				hsl(190 55% 68% / 0.8),
-				hsl(265 50% 70% / 0.8),
-				hsl(330 55% 68% / 0.8)
+			repeating-conic-gradient(
+				from var(--hue, 0deg) at 50% -6%,
+				hsl(350 45% 80%) 0deg,
+				hsl(30 50% 80%) 18deg,
+				hsl(60 45% 80%) 36deg,
+				hsl(130 35% 78%) 54deg,
+				hsl(185 45% 78%) 72deg,
+				hsl(225 45% 82%) 90deg,
+				hsl(280 40% 82%) 108deg,
+				hsl(350 45% 80%) 126deg
 			),
-			var(--chrome);
-		background-blend-mode: overlay, normal, overlay, normal;
+			linear-gradient(
+					180deg,
+					#f7f8fa 0%,
+					#c2c6cb 10%,
+					#fafbfc 20%,
+					#9aa0a6 34%,
+					#dde0e4 46%,
+					#f3f4f6 52%,
+					#a7acb2 64%,
+					#d1d5d9 78%,
+					#f6f7f9 90%,
+					#b1b6bb 100%
+				)
+				0 var(--shift, 50%) / 100% 220%;
+		background-blend-mode: overlay, normal, color, normal;
 	}
 
 	/* Reduced motion: no bobbing, no spins; hover and focus show the cursor outline instead. */

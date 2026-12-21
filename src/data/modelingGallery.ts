@@ -161,9 +161,9 @@ export const pieces: Piece[] = [
 		media: {
 			type: 'character-select',
 			cover: '/gallery/characters/cover.webp',
-			columns: 8, // landscape; phones get the transpose (4 wide, scrolling)
-			rows: 4,
-			backFinish: 'silver',
+			columns: 11, // landscape (32 cards, so the bottom-right cell is empty); phones get the
+			rows: 3, // transpose: 3 wide, scrolling
+			backFinish: 'iridescent',
 			detailView: false,
 			characters,
 		},
