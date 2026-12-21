@@ -201,9 +201,10 @@ export const pieces: Piece[] = [
 	{
 		id: 'characters',
 		slot: 1,
-		title: 'Character Select',
-		labelShort: 'Choose your character. Placeholder line.',
-		labelBody: labelBody(2),
+		title: 'Choose Your Character',
+		labelShort: 'Inspired by the character selection screen of a video game.',
+		labelBody:
+			'Inspired by the character selection screen of a video game, this piece shares some of my favorite ecomm looks I’ve shot for [SVRN](https://svrn.com). Never a dull moment (or outfit) with the team, and lots of gratitude to the beloved [Ciana](https://www.instagram.com/cianamai/) for bringing me back so many times.',
 		media: {
 			type: 'character-select',
 			cover: '/gallery/characters/cover.webp',
