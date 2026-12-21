@@ -254,8 +254,8 @@ export type GalleryConfig = typeof GALLERY;
 type DeepPartial<T> = { -readonly [K in keyof T]?: T[K] extends readonly unknown[] ? T[K] : T[K] extends object ? DeepPartial<T[K]> : T[K] };
 
 /**
- * DEMO: a white, modern gallery. Same room, pieces and movement; only surfaces, light and glow
- * change. Applied by applyGalleryVariant('light') before anything is built.
+ * The light theme: a white, modern gallery. Same room, pieces and movement; only surfaces, light
+ * and glow change. Applied by applyGalleryVariant('light') before the room is built.
  */
 export const GALLERY_LIGHT: DeepPartial<GalleryConfig> = {
 	materials: {
@@ -292,16 +292,23 @@ export const GALLERY_LIGHT: DeepPartial<GalleryConfig> = {
 	light: { ambient: 1.4, cell: 7, fogNear: 9, fogFar: 40 },
 };
 
-/** Overwrites GALLERY in place, so modules holding references to its sections see the change. */
+// The config as written (the dark room), so switching back from light can restore it.
+const GALLERY_DARK = structuredClone(GALLERY) as GalleryConfig;
+
+type Plain = Record<string, unknown>;
+function merge(target: Plain, patch: Plain) {
+	for (const [k, v] of Object.entries(patch)) {
+		const t = target[k];
+		if (v && typeof v === 'object' && !Array.isArray(v) && t && typeof t === 'object') merge(t as Plain, v as Plain);
+		else target[k] = Array.isArray(v) ? [...v] : v;
+	}
+}
+
+/**
+ * Overwrites GALLERY in place, so modules holding references to its sections see the change.
+ * Takes effect for whatever is built next: the caller rebuilds the room after switching.
+ */
 export function applyGalleryVariant(variant: 'dark' | 'light') {
-	if (variant !== 'light') return;
-	const merge = (target: Record<string, unknown>, patch: Record<string, unknown>) => {
-		for (const [k, v] of Object.entries(patch)) {
-			const t = target[k];
-			if (v && typeof v === 'object' && !Array.isArray(v) && t && typeof t === 'object') {
-				merge(t as Record<string, unknown>, v as Record<string, unknown>);
-			} else target[k] = v;
-		}
-	};
-	merge(GALLERY as unknown as Record<string, unknown>, GALLERY_LIGHT as Record<string, unknown>);
+	merge(GALLERY as unknown as Plain, GALLERY_DARK as unknown as Plain);
+	if (variant === 'light') merge(GALLERY as unknown as Plain, GALLERY_LIGHT as Plain);
 }

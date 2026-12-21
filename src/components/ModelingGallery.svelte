@@ -8,15 +8,18 @@
 	import GalleryList from './ModelingGalleryList.svelte';
 	import MediaOverlay from './ModelingGalleryMediaOverlay.svelte';
 
-	/** 'dark' (the gallery) or 'light' (DEMO: a white, modern room). Read once, before anything is built. */
-	export let variant = 'dark';
-	applyGalleryVariant(variant);
+	/** Follows the site theme ('dark' or 'light'); switching it rebuilds the room in the other palette. */
+	const readTheme = () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+	let theme = readTheme();
+	applyGalleryVariant(theme);
+	let themeObserver;
 
 	let rootEl;
 	let canvasEl;
 	let gallery = null;
 	let reducedMotion = false;
 	let touch = false;
+	let forcedQuality;
 	let webgl = true;
 	/** 'entry' (the black title screen), 'room', or 'list' */
 	let mode = 'entry';
@@ -84,18 +87,48 @@
 		}
 		// ?quality=high|low forces a tier for testing; otherwise the gallery measures and picks.
 		const param = new URLSearchParams(window.location.search).get('quality');
-		const quality = param === 'high' || param === 'low' ? param : undefined;
+		forcedQuality = param === 'high' || param === 'low' ? param : undefined;
+		build(startSpotId, startHeading);
+		themeObserver = new MutationObserver(onThemeChange);
+		themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+	});
+
+	function build(spotId, heading) {
 		try {
-			gallery = mountGallery(canvasEl, { spots, pieces, startSpotId, startHeading, quality, onOpen: open });
+			gallery = mountGallery(canvasEl, {
+				spots,
+				pieces,
+				startSpotId: spotId,
+				startHeading: heading,
+				quality: forcedQuality,
+				onOpen: open,
+			});
 		} catch (err) {
 			console.warn('[gallery] 3D room unavailable, showing the list', err);
+			gallery = null;
 			webgl = false;
 			mode = 'list';
 		}
-	});
+	}
+
+	// The room's palette is baked into its materials, so a theme switch rebuilds it from where the
+	// visitor stands. Disposing drops the WebGL context, so the {#key} gives it a fresh canvas.
+	async function onThemeChange() {
+		const next = readTheme();
+		if (next === theme) return;
+		const view = gallery?.view;
+		gallery?.dispose();
+		gallery = null;
+		theme = next;
+		applyGalleryVariant(theme);
+		if (!webgl || !view) return;
+		await tick();
+		build(view.spotId, view.heading);
+	}
 
 	// No View Transitions on this site, so unmount (and full navigation) is the only teardown needed.
 	onDestroy(() => {
+		themeObserver?.disconnect();
 		gallery?.dispose();
 		gallery = null;
 		if (typeof document !== 'undefined') setPageInert(false);
@@ -104,16 +137,21 @@
 
 <div class="gallery" bind:this={rootEl} tabindex="-1">
 	{#if webgl}
-		<canvas
-			bind:this={canvasEl}
-			role="img"
-			aria-label="A 3D gallery room. Use “View as list” for the same pieces as a list."
-			inert={mode !== 'room' || overlay !== null}
-		></canvas>
+		{#key theme}
+			<canvas
+				bind:this={canvasEl}
+				role="img"
+				aria-label="A 3D gallery room. Use “View as list” for the same pieces as a list."
+				inert={mode !== 'room' || overlay !== null}
+			></canvas>
+		{/key}
 	{/if}
 
 	{#if mode === 'entry'}
-		<Entry title={intro.title} line={intro.line} {hint} {reducedMotion} onEnter={enterRoom} onList={showList} />
+		<!-- The glitter reads its colours when it starts, so it restarts on a theme switch. -->
+		{#key theme}
+			<Entry title={intro.title} line={intro.line} {hint} {reducedMotion} onEnter={enterRoom} onList={showList} />
+		{/key}
 	{:else if mode === 'room'}
 		<button class="link as-list" on:click={showList}>View as list</button>
 	{:else}
@@ -163,6 +201,8 @@
 		outline-offset: 3px;
 	}
 	.as-list {
+		/* Sits on the floor, which is mid-grey in the light room: the page accent is too faint there. */
+		color: var(--gallery-link, var(--accent));
 		position: absolute;
 		bottom: max(1rem, env(safe-area-inset-bottom));
 		left: max(1rem, env(safe-area-inset-left));

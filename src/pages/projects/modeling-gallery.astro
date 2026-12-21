@@ -8,11 +8,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 const ordered = [...pieces].sort((a, b) => a.slot - b.slot);
 ---
 
-<!-- The gallery is a room, so it's always dark: the layout locks the theme and hides the toggle. -->
+<!-- The room follows the site theme: dark, or a white modern gallery in light mode (GALLERY_LIGHT). -->
 <BaseLayout
 	title={`Modeling gallery — ${SITE_TITLE}`}
 	description="A walk-through gallery reflecting on time in the modeling industry."
-	theme="dark"
 	footer={false}
 >
 	<!-- Unlisted until real content lands. -->
@@ -41,6 +40,13 @@ const ordered = [...pieces].sort((a, b) => a.slot - b.slot);
 </BaseLayout>
 
 <style is:global>
+	/* Light theme: matches GALLERY_LIGHT's scene background, so the room, entry screen and overlays agree. */
+	html[data-theme='light'] {
+		--gallery-bg: #f2f2f0;
+		--gallery-link: var(--text-primary);
+		--gallery-scrim: rgba(250, 250, 248, 0.72);
+		--gallery-stage: linear-gradient(to bottom, rgba(250, 250, 248, 0.98) 6rem, rgba(250, 250, 248, 0.92) 10rem);
+	}
 	html,
 	body {
 		height: 100%;

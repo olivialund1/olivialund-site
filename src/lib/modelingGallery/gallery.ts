@@ -279,6 +279,10 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 		get quality() {
 			return quality;
 		},
+		/** Where the visitor stands and faces, so a rebuilt room can start from the same view. */
+		get view() {
+			return { spotId: currentSpotId, heading: controls.heading / DEG };
+		},
 		setInputEnabled(value: boolean) {
 			controls.setEnabled(value);
 			if (!value) {
