@@ -1,8 +1,9 @@
 // Every tunable for the modeling gallery lives here. Distances are meters, angles degrees.
 export const GALLERY = {
+	// An L of square cells (see layout.ts): a long hall, the hinge, and a short wing.
 	room: {
-		radius: 6, // center to corner
-		wallCount: 8,
+		cell: 5.2, // cell size; pieces hang this far apart and are seen from half this distance
+		hallCells: 3, // cells in the long hall, not counting the hinge
 		wallHeight: 4.5,
 		// Shadow-gap reveal: a thin recessed dark line where the walls meet the floor.
 		reveal: { height: 0.022, depth: 0.018 },
@@ -10,7 +11,7 @@ export const GALLERY = {
 	// Physically based room surfaces. Colors are linear-light multipliers on top of the maps.
 	materials: {
 		wall: { color: '#3b3b3b', roughness: 0.9, normalScale: 0.22, plasterTile: 1.4, env: 1 },
-		floor: { color: '#0a0a0a', roughnessMin: 0.18, roughnessMax: 0.34, roughnessTile: 2.4, env: 0.04 },
+		floor: { color: '#0a0a0a', roughnessMin: 0.42, roughnessMax: 0.58, roughnessTile: 2.4, env: 0.04 },
 		ceiling: { color: '#151515', roughness: 0.95, env: 0.6 },
 		frame: { color: '#0a0a0a', roughness: 0.55 },
 	},
@@ -147,9 +148,10 @@ export const GALLERY = {
 	light: {
 		color: '#ffffff',
 		ambient: 0.5,
-		center: 14, // point light (candela) at the ceiling so walls fall off toward the corners
-		fogNear: 5,
-		fogFar: 16,
+		cell: 5, // a point light (candela) over each cell, so walls fall off between cells
+		cellHeight: 3.1, // low enough that it doesn't leave a hot spot on the ceiling
+		fogNear: 7,
+		fogFar: 26, // the far end of the long hall fades toward black
 	},
 	glideMs: 1000,
 	reducedMotionFadeMs: 160,

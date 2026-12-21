@@ -1,8 +1,22 @@
 // All gallery content lives here. Swapping in real content means editing this file
 // and adding images under public/gallery/<piece-id>/ (WebP, wall covers ≤1024px).
 //
-// Coordinates: the room is centered on (0, 0). Heading 0° faces wall slot 0 (down -z);
-// headings increase turning left, and slot n's wall is at heading n × 45°.
+// The room is an L (see src/lib/modelingGallery/layout.ts). Each piece hangs in a wall slot:
+//
+//             [0]
+//        ┌─────────┐
+//   [11] │ hall-1  │ [1]
+//   [10] │ hall-2  │ [2]
+//    [9] │ hall-3  │ [3]
+//        │         └─────────┐   [4] = the wing's top wall, at the inner corner
+//    [8] │ hinge      wing   │ [5]
+//        └─────────┴─────────┘
+//             [7]       [6]
+//
+// The visitor starts in the hinge, facing up the long hall toward slot 0. Headings are in degrees:
+// 0 looks up the hall, and headings increase turning left.
+
+import { cells } from '../lib/modelingGallery/layout';
 
 export type Spot = { id: string; x: number; z: number };
 
@@ -18,7 +32,7 @@ export type PhotoPage = {
 export type Piece = {
 	id: string;
 	kind: 'photo' | 'essay';
-	slot: number; // wall index, 0–7
+	slot: number; // wall slot, 0–11 (see the map above)
 	title: string;
 	date?: string;
 	location?: string;
@@ -33,17 +47,11 @@ export type Piece = {
 	essayPages?: string[]; // markdown, one string per page
 };
 
-export const spots: Spot[] = [
-	{ id: 'center', x: 0, z: 0 },
-	// Four spots near the corners, each close to a pair of walls.
-	{ id: 'near-0-1', x: -1.22, z: -2.96 },
-	{ id: 'near-2-3', x: -2.96, z: 1.22 },
-	{ id: 'near-4-5', x: 1.22, z: 2.96 },
-	{ id: 'near-6-7', x: 2.96, z: -1.22 },
-];
+/** One standing spot in the middle of each cell: hall-1 (far end) to hall-3, hinge, wing. */
+export const spots: Spot[] = cells.map((c) => ({ id: c.id, x: c.x, z: c.z }));
 
-export const startSpotId = 'center';
-export const startHeading = 0; // degrees
+export const startSpotId = 'hinge';
+export const startHeading = 0; // degrees: facing up the long hall
 
 /** Entry screen copy (placeholder). */
 export const intro = {
@@ -82,6 +90,9 @@ const essayPages = (count: number) =>
 		(i === 0 ? filler : [filler[(i + 1) % 5], filler[(i + 2) % 5], filler[(i + 4) % 5]]).join('\n\n'),
 	);
 
+const credits = (...pairs: [string, string][]) => pairs.map(([role, name]) => ({ role, name }));
+
+// Ordered by slot; "Piece N" on the placeholder images is slot + 1.
 export const pieces: Piece[] = [
 	{
 		id: 'piece-1',
@@ -90,42 +101,35 @@ export const pieces: Piece[] = [
 		title: 'Placeholder Title One',
 		date: '2019',
 		location: 'Placeholder City',
-		credits: [
-			{ role: 'Photographer', name: 'Placeholder Name' },
-			{ role: 'Agency', name: 'Placeholder Agency' },
-		],
+		credits: credits(['Photographer', 'Placeholder Name'], ['Agency', 'Placeholder Agency']),
 		labelShort: 'A first test shoot. Placeholder line.',
 		labelBody: labelBody(1),
 		cover: 'placeholder:1:cover:4x5',
 		pages: photoPages(1, ['4x5', '2x3', '4x5', '3x2', '4x5', '2x3']),
 	},
 	{
-		id: 'essay-1',
-		kind: 'essay',
-		slot: 1,
-		title: 'Placeholder Essay One',
-		date: '2021',
-		labelShort: 'An essay. Placeholder line.',
-		labelBody: labelBody(2),
-		color: '#7A2E3A',
-		essayPages: essayPages(4),
-	},
-	{
 		id: 'piece-2',
 		kind: 'photo',
-		slot: 2,
+		slot: 1,
 		title: 'Placeholder Title Two',
-		date: '2020',
+		date: '2019',
 		location: 'Placeholder Studio',
-		credits: [
-			{ role: 'Photographer', name: 'Placeholder Name' },
-			{ role: 'Publication', name: 'Placeholder Magazine' },
-			{ role: 'Stylist', name: 'Placeholder Name' },
-		],
-		labelShort: 'An editorial. Placeholder line.',
+		credits: credits(['Photographer', 'Placeholder Name'], ['Publication', 'Placeholder Magazine']),
+		labelShort: 'An early editorial. Placeholder line.',
+		labelBody: labelBody(2),
+		cover: 'placeholder:2:cover:2x3',
+		pages: photoPages(2, ['2x3', '4x5', '1x1', '2x3', '3x4', '4x5', '3x2', '2x3', '4x5', '2x3']),
+	},
+	{
+		id: 'essay-1',
+		kind: 'essay',
+		slot: 2,
+		title: 'Placeholder Essay One',
+		date: '2020',
+		labelShort: 'An essay. Placeholder line.',
 		labelBody: labelBody(3),
-		cover: 'placeholder:3:cover:2x3',
-		pages: photoPages(3, ['2x3', '4x5', '1x1', '2x3', '3x4', '4x5', '3x2', '2x3', '4x5', '2x3']),
+		color: '#7A2E3A',
+		essayPages: essayPages(4),
 	},
 	{
 		id: 'piece-3',
@@ -134,64 +138,108 @@ export const pieces: Piece[] = [
 		title: 'Placeholder Title Three',
 		date: '2020',
 		location: 'Placeholder Beach',
-		credits: [
-			{ role: 'Photographer', name: 'Placeholder Name' },
-			{ role: 'Client', name: 'Placeholder Brand' },
-		],
+		credits: credits(['Photographer', 'Placeholder Name'], ['Client', 'Placeholder Brand']),
 		labelShort: 'A campaign. Placeholder line.',
 		labelBody: labelBody(4),
 		cover: 'placeholder:4:cover:3x2',
 		pages: photoPages(4, ['3x2', '4x5', '2x3', '4x5']),
 	},
 	{
+		id: 'piece-4',
+		kind: 'photo',
+		slot: 4,
+		title: 'Placeholder Title Four',
+		date: '2021',
+		location: 'Placeholder Runway',
+		credits: credits(['Photographer', 'Placeholder Name'], ['Designer', 'Placeholder House']),
+		labelShort: 'A runway season. Placeholder line.',
+		labelBody: labelBody(5),
+		cover: 'placeholder:5:cover:3x4',
+		pages: photoPages(5, ['3x4', '2x3', '2x3', '4x5', '1x1', '2x3', '4x5']),
+	},
+	{
 		id: 'essay-2',
 		kind: 'essay',
-		slot: 4,
+		slot: 5,
 		title: 'Placeholder Essay Two',
-		date: '2022',
+		date: '2021',
 		labelShort: 'A second essay. Placeholder line.',
-		labelBody: labelBody(5),
+		labelBody: labelBody(6),
 		color: '#1F5560',
 		essayPages: essayPages(6),
 	},
 	{
-		id: 'piece-4',
+		id: 'piece-5',
 		kind: 'photo',
-		slot: 5,
-		title: 'Placeholder Title Four',
+		slot: 6,
+		title: 'Placeholder Title Five',
 		date: '2022',
-		location: 'Placeholder Runway',
-		credits: [
-			{ role: 'Photographer', name: 'Placeholder Name' },
-			{ role: 'Designer', name: 'Placeholder House' },
-		],
-		labelShort: 'A runway season. Placeholder line.',
-		labelBody: labelBody(6),
-		cover: 'placeholder:6:cover:3x4',
-		pages: photoPages(6, ['3x4', '2x3', '2x3', '4x5', '1x1', '2x3', '4x5']),
+		location: 'Placeholder Street',
+		credits: credits(['Photographer', 'Placeholder Name']),
+		labelShort: 'A street-cast shoot. Placeholder line.',
+		labelBody: labelBody(7),
+		cover: 'placeholder:7:cover:4x5',
+		pages: photoPages(7, ['4x5', '4x5', '2x3', '3x2', '4x5']),
+	},
+	{
+		id: 'piece-6',
+		kind: 'photo',
+		slot: 7,
+		title: 'Placeholder Title Six',
+		date: '2022',
+		location: 'Placeholder Desert',
+		credits: credits(['Photographer', 'Placeholder Name'], ['Stylist', 'Placeholder Name']),
+		labelShort: 'A lookbook. Placeholder line.',
+		labelBody: labelBody(8),
+		cover: 'placeholder:8:cover:2x3',
+		pages: photoPages(8, ['2x3', '2x3', '4x5', '3x2', '2x3', '4x5', '2x3', '4x5']),
 	},
 	{
 		id: 'essay-3',
 		kind: 'essay',
-		slot: 6,
+		slot: 8,
 		title: 'Placeholder Essay Three',
 		date: '2023',
 		labelShort: 'A third essay. Placeholder line.',
-		labelBody: labelBody(7),
+		labelBody: labelBody(9),
 		color: '#C9A13B',
 		essayPages: essayPages(3),
 	},
 	{
-		id: 'piece-5',
+		id: 'piece-7',
 		kind: 'photo',
-		slot: 7,
-		title: 'Placeholder Title Five',
+		slot: 9,
+		title: 'Placeholder Title Seven',
+		date: '2023',
+		location: 'Placeholder Hotel',
+		credits: credits(['Photographer', 'Placeholder Name'], ['Publication', 'Placeholder Magazine']),
+		labelShort: 'A cover shoot. Placeholder line.',
+		labelBody: labelBody(10),
+		cover: 'placeholder:10:cover:4x5',
+		pages: photoPages(10, ['4x5', '2x3', '4x5', '4x5']),
+	},
+	{
+		id: 'piece-8',
+		kind: 'photo',
+		slot: 10,
+		title: 'Placeholder Title Eight',
 		date: '2024',
-		location: 'Placeholder Street',
-		credits: [{ role: 'Photographer', name: 'Placeholder Name' }],
+		location: 'Placeholder Garden',
+		credits: credits(['Photographer', 'Placeholder Name']),
 		labelShort: 'The last shoot. Placeholder line.',
-		labelBody: labelBody(8),
-		cover: 'placeholder:8:cover:4x5',
-		pages: photoPages(8, ['4x5', '4x5', '2x3', '3x2', '4x5']),
+		labelBody: labelBody(11),
+		cover: 'placeholder:11:cover:3x4',
+		pages: photoPages(11, ['3x4', '4x5', '2x3', '1x1', '2x3', '4x5']),
+	},
+	{
+		id: 'essay-4',
+		kind: 'essay',
+		slot: 11,
+		title: 'Placeholder Essay Four',
+		date: '2024',
+		labelShort: 'A closing essay. Placeholder line.',
+		labelBody: labelBody(12),
+		color: '#3B3270',
+		essayPages: essayPages(5),
 	},
 ];

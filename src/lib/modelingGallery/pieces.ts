@@ -21,7 +21,8 @@ import type { Piece } from '../../data/modelingGallery';
 import { GALLERY } from './config';
 import { createPoolMaterial, createSpeckMaterial } from './glow';
 import { parsePlaceholder, placeholderCanvas } from './placeholders';
-import { FLOOR_DECAL_LAYER, apothem, headingDir, wallHeading, type GalleryScene } from './scene';
+import { slots } from './layout';
+import { FLOOR_DECAL_LAYER, type GalleryScene } from './scene';
 
 const A = GALLERY.art;
 const L = GALLERY.label;
@@ -144,13 +145,18 @@ export function createPieces(
 	let specksPerFrame: number = S.count;
 	let time = 0;
 
-	const items = pieces.map((piece) => {
-		const heading = wallHeading(piece.slot);
-		const d = headingDir(heading);
+	const hung = pieces.filter((piece) => {
+		if (slots[piece.slot]) return true;
+		console.warn(`[gallery] ${piece.id} has slot ${piece.slot}, but the layout has slots 0–${slots.length - 1}`);
+		return false;
+	});
+
+	const items = hung.map((piece) => {
+		const slot = slots[piece.slot];
 		// Local space: x runs left→right as you face the wall, y is up, z points into the room.
 		const group = new Group();
-		group.position.set(d.x * apothem(), 0, d.z * apothem());
-		group.rotation.y = heading;
+		group.position.set(slot.x, 0, slot.z);
+		group.rotation.y = slot.heading;
 		scene.add(group);
 
 		// Art is unlit so it reads as lit against the dark walls. Essay fills are the exact hex:

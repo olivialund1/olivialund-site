@@ -26,6 +26,7 @@ import {
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GALLERY } from './config';
 import { createCoveMaterial } from './glow';
+import { bounds, cells, insetOutline, slots, walls } from './layout';
 import { createReflector } from './reflector';
 import { edgeShadeMap, plasterNormalMap, roughnessNoiseMap } from './textures';
 
@@ -34,21 +35,6 @@ const DEG = Math.PI / 180;
 /** Unit vector on the floor for a heading. Heading 0 looks down -z; positive turns left. */
 export function headingDir(heading: number): { x: number; z: number } {
 	return { x: -Math.sin(heading), z: -Math.cos(heading) };
-}
-
-/** Heading that faces the center of wall `slot`. */
-export function wallHeading(slot: number): number {
-	return (slot * 2 * Math.PI) / GALLERY.room.wallCount;
-}
-
-export function apothem(): number {
-	const { radius, wallCount } = GALLERY.room;
-	return radius * Math.cos(Math.PI / wallCount);
-}
-
-export function wallWidth(): number {
-	const { radius, wallCount } = GALLERY.room;
-	return 2 * radius * Math.sin(Math.PI / wallCount);
 }
 
 /** Layer for things lying on the floor (light pools, disc glows): drawn, but not reflected. */
@@ -63,7 +49,6 @@ export type GalleryScene = ReturnType<typeof createGalleryScene>;
 
 export function createGalleryScene(canvas: HTMLCanvasElement) {
 	const { room, camera: cam, colors, light, materials: M, ao, ceilingDetail: C } = GALLERY;
-	const W = wallWidth();
 	const H = room.wallHeight;
 	const reveal = room.reveal;
 
@@ -112,31 +97,17 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 	scene.environmentIntensity = GALLERY.environment.intensity;
 
 	scene.add(new AmbientLight(0xffffff, light.ambient));
-	const centerLight = new PointLight(light.color, light.center, 0, 2);
-	centerLight.position.set(0, H - 0.3, 0);
-	scene.add(centerLight);
-
-	const wallNormals = Array.from({ length: room.wallCount }, (_, i) => headingDir(wallHeading(i)));
-
-	// Walls: matte plaster, darkened by vertex color toward the floor, ceiling and corners.
-	const wallH = H - reveal.height;
-	const wallGeo = track.geometry(new PlaneGeometry(W, wallH, 24, 24));
-	{
-		const pos = wallGeo.getAttribute('position');
-		const shade = new Float32Array(pos.count * 3);
-		for (let i = 0; i < pos.count; i++) {
-			const x = pos.getX(i);
-			const y = pos.getY(i) + wallH / 2; // 0 at the bottom of the wall
-			const s =
-				(1 - ao.wallBottom.strength * (1 - smooth(y / ao.wallBottom.size))) *
-				(1 - ao.wallTop.strength * (1 - smooth((wallH - y) / ao.wallTop.size))) *
-				(1 - ao.corner.strength * (1 - smooth((W / 2 - Math.abs(x)) / ao.corner.size)));
-			shade[i * 3] = shade[i * 3 + 1] = shade[i * 3 + 2] = s;
-		}
-		wallGeo.setAttribute('color', new BufferAttribute(shade, 3));
+	// A light over each cell, so the walls fall off between cells.
+	for (const c of cells) {
+		const lamp = new PointLight(light.color, light.cell, 0, 2);
+		lamp.position.set(c.x, light.cellHeight, c.z);
+		scene.add(lamp);
 	}
+
+	// Walls: matte plaster, darkened by vertex color toward the floor, the ceiling and inside corners
+	// (not the L's outside corner, which stands out into the room).
+	const wallH = H - reveal.height;
 	const plaster = track.texture(plasterNormalMap());
-	plaster.repeat.set(W / M.wall.plasterTile, wallH / M.wall.plasterTile);
 	const wallMat = track.material(
 		new MeshStandardMaterial({
 			color: M.wall.color,
@@ -149,39 +120,67 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 			dithering: true,
 		}),
 	);
-	// The shadow gap: a near-black strip set back behind the bottom of each wall.
-	const revealGeo = track.geometry(new PlaneGeometry(W + 0.1, reveal.height));
 	const revealMat = track.material(new MeshBasicMaterial({ color: 0x030303 }));
-	const coveGeo = track.geometry(new PlaneGeometry(W, C.cove.height));
 	const coveMat = track.material(createCoveMaterial(colors.pool, C.cove.intensity));
-	for (let i = 0; i < room.wallCount; i++) {
-		const h = wallHeading(i);
-		const d = wallNormals[i];
+	for (const w of walls) {
+		const wallGeo = track.geometry(new PlaneGeometry(w.length, wallH, Math.ceil(w.length / 0.4), 24));
+		const pos = wallGeo.getAttribute('position');
+		const uv = wallGeo.getAttribute('uv');
+		const shade = new Float32Array(pos.count * 3);
+		for (let i = 0; i < pos.count; i++) {
+			const fromStart = pos.getX(i) + w.length / 2;
+			const fromEnd = w.length - fromStart;
+			const y = pos.getY(i) + wallH / 2; // 0 at the bottom of the wall
+			const corner = (on: boolean, d: number) => (on ? 1 - ao.corner.strength * (1 - smooth(d / ao.corner.size)) : 1);
+			const s =
+				(1 - ao.wallBottom.strength * (1 - smooth(y / ao.wallBottom.size))) *
+				(1 - ao.wallTop.strength * (1 - smooth((wallH - y) / ao.wallTop.size))) *
+				corner(w.concaveStart, fromStart) *
+				corner(w.concaveEnd, fromEnd);
+			shade[i * 3] = shade[i * 3 + 1] = shade[i * 3 + 2] = s;
+			// Plaster tiles at a fixed size whatever the wall's length.
+			uv.setXY(i, (uv.getX(i) * w.length) / M.wall.plasterTile, (uv.getY(i) * wallH) / M.wall.plasterTile);
+		}
+		wallGeo.setAttribute('color', new BufferAttribute(shade, 3));
+
+		const dx = (w.bx - w.ax) / w.length;
+		const dz = (w.bz - w.az) / w.length;
+		const mx = (w.ax + w.bx) / 2;
+		const mz = (w.az + w.bz) / 2;
 		const wall = new Mesh(wallGeo, wallMat);
-		wall.position.set(d.x * apothem(), reveal.height + wallH / 2, d.z * apothem());
-		wall.rotation.y = h;
-		const gap = new Mesh(revealGeo, revealMat);
-		const back = apothem() + reveal.depth;
-		gap.position.set(d.x * back, reveal.height / 2, d.z * back);
-		gap.rotation.y = h;
-		const cove = new Mesh(coveGeo, coveMat);
-		const front = apothem() - 0.002;
-		cove.position.set(d.x * front, H - C.cove.height / 2, d.z * front);
-		cove.rotation.y = h;
+		wall.position.set(mx, reveal.height + wallH / 2, mz);
+		wall.rotation.y = w.heading;
+
+		// The shadow gap: a near-black strip set back behind the bottom of the wall. It runs on past
+		// inside corners so they close up, and stops at the outside corner so it can't poke out.
+		const extraStart = w.concaveStart ? 0.05 : 0;
+		const extraEnd = w.concaveEnd ? 0.05 : 0;
+		const shift = (extraEnd - extraStart) / 2;
+		const gap = new Mesh(track.geometry(new PlaneGeometry(w.length + extraStart + extraEnd, reveal.height)), revealMat);
+		gap.position.set(mx - w.nx * reveal.depth + dx * shift, reveal.height / 2, mz - w.nz * reveal.depth + dz * shift);
+		gap.rotation.y = w.heading;
+
+		const cove = new Mesh(track.geometry(new PlaneGeometry(w.length, C.cove.height)), coveMat);
+		cove.position.set(mx + w.nx * 0.002, H - C.cove.height / 2, mz + w.nz * 0.002);
+		cove.rotation.y = w.heading;
 		scene.add(wall, gap, cove);
 	}
 
-	// Floor and ceiling are oversized squares; the walls hide everything past the corners.
+	// Floor and ceiling are oversized rectangles; the walls hide everything outside the L.
 	// Keep their vertices far from the camera: triangles with a vertex right under the eye
 	// (e.g. a disc's center) get broken depth and draw over the walls.
-	const extent = (room.radius + 1) * 2;
-	const slabGeo = track.geometry(new PlaneGeometry(extent, extent));
+	const rect = { minX: bounds.minX - 1, maxX: bounds.maxX + 1, minZ: bounds.minZ - 1, maxZ: bounds.maxZ + 1 };
+	const slabW = rect.maxX - rect.minX;
+	const slabD = rect.maxZ - rect.minZ;
+	const slabX = (rect.minX + rect.maxX) / 2;
+	const slabZ = (rect.minZ + rect.maxZ) / 2;
+	const slabGeo = track.geometry(new PlaneGeometry(slabW, slabD));
 	const floorRoughness = track.texture(roughnessNoiseMap(M.floor.roughnessMin, M.floor.roughnessMax));
-	floorRoughness.repeat.set(extent / M.floor.roughnessTile, extent / M.floor.roughnessTile);
+	floorRoughness.repeat.set(slabW / M.floor.roughnessTile, slabD / M.floor.roughnessTile);
 	const floorMat = track.material(
 		new MeshStandardMaterial({
 			color: M.floor.color,
-			map: track.texture(edgeShadeMap(extent, apothem(), wallNormals, ao.floorEdge.size, ao.floorEdge.strength)),
+			map: track.texture(edgeShadeMap(rect, walls, ao.floorEdge.size, ao.floorEdge.strength)),
 			roughness: 1, // the map holds the actual roughness
 			roughnessMap: floorRoughness,
 			metalness: 0,
@@ -191,11 +190,12 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 	);
 	const floor = new Mesh(slabGeo, floorMat);
 	floor.rotation.x = -Math.PI / 2;
+	floor.position.set(slabX, 0, slabZ);
 	scene.add(floor);
 	const ceilingMat = track.material(
 		new MeshStandardMaterial({
 			color: M.ceiling.color,
-			map: track.texture(edgeShadeMap(extent, apothem(), wallNormals, ao.ceilingEdge.size, ao.ceilingEdge.strength)),
+			map: track.texture(edgeShadeMap(rect, walls, ao.ceilingEdge.size, ao.ceilingEdge.strength, true)),
 			roughness: M.ceiling.roughness,
 			metalness: 0,
 			envMapIntensity: M.ceiling.env,
@@ -204,17 +204,24 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 	);
 	const ceiling = new Mesh(slabGeo, ceilingMat);
 	ceiling.rotation.x = Math.PI / 2;
-	ceiling.position.y = H;
+	ceiling.position.set(slabX, H, slabZ);
 	scene.add(ceiling);
 
-	// Ceiling: a slim track running round the room, with a spot fixture aimed at each wall.
-	const trackDist = apothem() - C.trackInset;
-	const trackLen = 2 * trackDist * Math.tan(Math.PI / room.wallCount);
+	// Ceiling: a slim track following the L a little in from the walls, with a spot fixture in front
+	// of each slot, aimed at the art.
 	const [trackW, trackH] = C.trackSize;
-	const trackGeo = track.geometry(new BoxGeometry(trackLen + trackW, trackH, trackW));
 	const metalMat = track.material(
 		new MeshStandardMaterial({ color: C.trackColor, roughness: 0.45, metalness: 0.6, dithering: true }),
 	);
+	const inner = insetOutline(C.trackInset);
+	inner.forEach(([ax, az], i) => {
+		const [bx, bz] = inner[(i + 1) % inner.length];
+		const length = Math.hypot(bx - ax, bz - az);
+		const rail = new Mesh(track.geometry(new BoxGeometry(length + trackW, trackH, trackW)), metalMat);
+		rail.position.set((ax + bx) / 2, H - trackH / 2 - 0.004, (az + bz) / 2);
+		rail.rotation.y = Math.atan2(-(bz - az), bx - ax);
+		scene.add(rail);
+	});
 	const bodyGeo = track.geometry(
 		new CylinderGeometry(C.fixture.radius, C.fixture.radius * 0.85, C.fixture.length, 20)
 			.rotateX(Math.PI / 2)
@@ -223,16 +230,12 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 	const lensGeo = track.geometry(new CircleGeometry(C.fixture.radius * 0.8, 20).translate(0, 0, C.fixture.length + 0.001));
 	const lensMat = track.material(new MeshBasicMaterial({ color: C.fixture.lensColor, toneMapped: false }));
 	const aim = new Vector3();
-	for (let i = 0; i < room.wallCount; i++) {
-		const d = wallNormals[i];
-		const rail = new Mesh(trackGeo, metalMat);
-		rail.position.set(d.x * trackDist, H - trackH / 2 - 0.004, d.z * trackDist);
-		rail.rotation.y = wallHeading(i);
+	for (const s of slots) {
 		const body = new Mesh(bodyGeo, metalMat);
-		body.position.set(d.x * trackDist, H - trackH - 0.02, d.z * trackDist);
-		body.lookAt(aim.set(d.x * apothem(), GALLERY.art.centerHeight + 0.4, d.z * apothem()));
+		body.position.set(s.x + s.nx * C.trackInset, H - trackH - 0.02, s.z + s.nz * C.trackInset);
+		body.lookAt(aim.set(s.x, GALLERY.art.centerHeight + 0.4, s.z));
 		body.add(new Mesh(lensGeo, lensMat));
-		scene.add(rail, body);
+		scene.add(body);
 	}
 
 	const reflector = createReflector(renderer);

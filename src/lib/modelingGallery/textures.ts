@@ -96,30 +96,45 @@ export function roughnessNoiseMap(min: number, max: number, size = 256): Texture
 
 /**
  * A color map that darkens a floor or ceiling slab near the walls, faking the soft occlusion where
- * surfaces meet. The slab is `extent` meters square, centered on the room.
+ * surfaces meet. The slab covers `rect` (world x/z); shade depends on distance to the nearest wall.
+ * The floor's texture rows run from max z down, the ceiling's from min z up (`ceiling`).
  */
 export function edgeShadeMap(
-	extent: number,
-	apothem: number,
-	normals: { x: number; z: number }[], // outward unit normal of each wall
+	rect: { minX: number; maxX: number; minZ: number; maxZ: number },
+	walls: { ax: number; az: number; bx: number; bz: number }[],
 	falloff: number,
 	strength: number,
-	size = 512,
+	ceiling = false,
+	pxPerMeter = 24,
 ): Texture {
-	const data = new Uint8Array(size * size * 4);
-	for (let j = 0; j < size; j++) {
-		const z = extent / 2 - ((j + 0.5) / size) * extent;
-		for (let i = 0; i < size; i++) {
-			const x = -extent / 2 + ((i + 0.5) / size) * extent;
-			let reach = -Infinity;
-			for (const n of normals) reach = Math.max(reach, x * n.x + z * n.z);
-			const dist = Math.max(apothem - reach, 0);
+	const w = rect.maxX - rect.minX;
+	const d = rect.maxZ - rect.minZ;
+	const cols = Math.ceil(w * pxPerMeter);
+	const rows = Math.ceil(d * pxPerMeter);
+	const data = new Uint8Array(cols * rows * 4);
+	for (let j = 0; j < rows; j++) {
+		const v = (j + 0.5) / rows;
+		const z = ceiling ? rect.minZ + v * d : rect.maxZ - v * d;
+		for (let i = 0; i < cols; i++) {
+			const x = rect.minX + ((i + 0.5) / cols) * w;
+			let dist = Infinity;
+			for (const s of walls) {
+				const sx = s.bx - s.ax;
+				const sz = s.bz - s.az;
+				const t = Math.min(Math.max(((x - s.ax) * sx + (z - s.az) * sz) / (sx * sx + sz * sz), 0), 1);
+				dist = Math.min(dist, Math.hypot(x - (s.ax + sx * t), z - (s.az + sz * t)));
+			}
 			const t = Math.min(dist / falloff, 1);
 			const shade = 1 - strength * (1 - t * t * (3 - 2 * t));
-			const k = (j * size + i) * 4;
+			const k = (j * cols + i) * 4;
 			data[k] = data[k + 1] = data[k + 2] = shade * 255;
 			data[k + 3] = 255;
 		}
 	}
-	return dataTexture(data, size, false);
+	const tex = new DataTexture(data, cols, rows);
+	tex.colorSpace = NoColorSpace;
+	tex.generateMipmaps = true;
+	tex.minFilter = LinearMipmapLinearFilter;
+	tex.needsUpdate = true;
+	return tex;
 }
