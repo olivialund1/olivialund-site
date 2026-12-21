@@ -222,6 +222,8 @@
 	export function handleClose() {
 		if (!detail) return false;
 		gridHidden = false;
+		// The cursor waits on the card that's flying home, not the one first opened.
+		selected = detailView?.currentIndex() ?? selected;
 		detailView?.close();
 		return true;
 	}

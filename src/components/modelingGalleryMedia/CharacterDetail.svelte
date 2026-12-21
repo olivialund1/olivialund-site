@@ -19,6 +19,8 @@
 	const wrap = (i) => ((i % n) + n) % n;
 	const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 	const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+	// A press that lands mid-slide carries on from the current speed instead of starting from rest.
+	const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
 	let rootEl;
 	let index = start; // the character in the middle
@@ -30,11 +32,16 @@
 	let ready = false; // neighbours, name and arrows fade in once the card has landed
 	let closing = false;
 	let raf = 0;
+	let sliding = false;
 	const slotEls = {};
 
-	// The middle card plus two either side; the outer ones are only there to slide in from.
-	$: shown = [-2, -1, 0, 1, 2].map((d) => wrap(index + d));
-	$: current = cards[wrap(Math.round(pos))];
+	// The card nearest the strip's live position, plus two either side; the outer ones are only
+	// there to slide in from. Following the live position (not where the slide started) means
+	// a second press mid-slide still has its incoming card rendered.
+	$: at = wrap(Math.round(pos));
+	$: shown = [-2, -1, 0, 1, 2].map((d) => wrap(at + d));
+	$: current = cards[at];
+	let loaded = {}; // ids whose large image has arrived, so the small one under it can go
 
 	/** Signed distance of card i from the strip position, the short way round. */
 	function offset(i) {
@@ -79,14 +86,17 @@
 		}
 		const from = pos;
 		const to = goal;
+		const curve = sliding ? easeOut : ease;
 		const t0 = performance.now();
 		cancelAnimationFrame(raf);
+		sliding = true;
 		const frame = (now) => {
 			const k = Math.min((now - t0) / D.slideMs, 1);
-			pos = from + (to - from) * ease(k);
+			pos = from + (to - from) * curve(k);
 			place();
 			if (k < 1) raf = requestAnimationFrame(frame);
 			else {
+				sliding = false;
 				index = wrap(to);
 				pos = goal = index;
 				tick().then(place);
@@ -120,6 +130,7 @@
 		if (closing) return;
 		closing = true;
 		cancelAnimationFrame(raf);
+		sliding = false;
 		index = wrap(Math.round(goal));
 		pos = goal = index;
 		await tick();
@@ -163,7 +174,7 @@
 		soft = [...soft, { id: card.id, name: card.name, needed, natural: img.naturalHeight }];
 	}
 	$: if (import.meta.env.DEV && ready && current) {
-		const img = slotEls[cards.indexOf(current)]?.querySelector('img');
+		const img = slotEls[cards.indexOf(current)]?.querySelector('img:not(.lo)');
 		if (img?.complete) checkSharpness(img, current);
 	}
 
@@ -208,27 +219,34 @@
 	<div class="strip">
 		{#each shown as i (cards[i].id)}
 			{@const card = cards[i]}
-			{@const near = Math.abs(i - index) <= 1 || Math.abs(i - index) >= n - 1}
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 			<div
 				class="slot"
-				class:center={i === index}
+				class:center={i === at}
 				bind:this={slotEls[i]}
-				aria-hidden={i !== index}
-				on:click={() => i !== index && go(offset(i) > 0 ? 1 : -1)}
+				aria-hidden={i !== at}
+				on:click={() => i !== at && go(offset(i) > 0 ? 1 : -1)}
 			>
 				<div class="fly">
 					<div class="float">
-						<!-- The middle card and its neighbours load the large image; the outer ones don't need it yet. -->
+						<!-- The grid image is already cached, so it shows at once (also while the card flies
+						     in); the large one covers it when it arrives. The five cards in the strip
+						     load their large images, which prefetches the next two either way. -->
+						{#if !loaded[card.id] && card.srcLarge}
+							<img class="lo" src={card.src} alt="" draggable="false" />
+						{/if}
 						<img
-							src={near ? (card.srcLarge ?? card.src) : card.src}
-							alt={i === index ? card.alt : ''}
+							src={card.srcLarge ?? card.src}
+							alt={i === at ? card.alt : ''}
 							draggable="false"
 							decoding="async"
-							on:load={(e) => checkSharpness(e.currentTarget, card)}
+							on:load={(e) => {
+								loaded = { ...loaded, [card.id]: true };
+								checkSharpness(e.currentTarget, card);
+							}}
 						/>
 					</div>
-					<span class="shadow"></span>
+					<span class="shadow"><span></span></span>
 				</div>
 			</div>
 		{/each}
@@ -288,20 +306,33 @@
 	.ready .slot:not(.center) .fly {
 		opacity: 1;
 	}
-	.slot.center .float {
-		animation: bob var(--bob-period) ease-in-out infinite;
+	/* Every card in the strip bobs all the time, so a card arriving in the middle is already
+	 * mid-bob and nothing jumps when the slide ends. The cycle starts at rest (a sine wave from
+	 * zero: each quarter eases out to a peak, then in toward zero), so a card entering the
+	 * strip starts moving smoothly too. */
+	.float {
+		animation: bob var(--bob-period) linear infinite;
 		will-change: transform;
 	}
 	@keyframes bob {
 		0%,
+		50%,
 		100% {
-			transform: translateY(calc(var(--bob-amp) * 0.5));
+			transform: translateY(0);
+			animation-timing-function: cubic-bezier(0.61, 1, 0.88, 1);
 		}
-		50% {
+		25% {
 			transform: translateY(calc(var(--bob-amp) * -0.5));
+			animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0);
+		}
+		75% {
+			transform: translateY(calc(var(--bob-amp) * 0.5));
+			animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0);
 		}
 	}
 	img {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
 		max-width: none;
@@ -316,24 +347,39 @@
 		left: 22%;
 		right: 22%;
 		height: 4%;
-		border-radius: 50%;
-		background: radial-gradient(closest-side, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0));
 		filter: blur(3px);
 		opacity: 0;
+		transition: opacity var(--fade);
 	}
+	/* Only the middle card casts a shadow; it fades between cards instead of switching. The
+	 * inner span follows the bob (same timing), shrinking and fading as the card rises. */
 	.slot.center .shadow {
 		opacity: 1;
-		animation: shadow var(--bob-period) ease-in-out infinite;
+	}
+	.shadow > span {
+		position: absolute;
+		inset: 0;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0));
+		animation: shadow var(--bob-period) linear infinite;
 	}
 	@keyframes shadow {
 		0%,
+		50%,
 		100% {
-			transform: scale(1);
-			opacity: 1;
+			transform: scale(0.9);
+			opacity: 0.78;
+			animation-timing-function: cubic-bezier(0.61, 1, 0.88, 1);
 		}
-		50% {
+		25% {
 			transform: scale(0.8);
 			opacity: 0.55;
+			animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0);
+		}
+		75% {
+			transform: scale(1);
+			opacity: 1;
+			animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0);
 		}
 	}
 
@@ -404,8 +450,8 @@
 		font: 12px/1.4 ui-monospace, monospace;
 	}
 
-	.reduced .slot.center .float,
-	.reduced .slot.center .shadow {
+	.reduced .float,
+	.reduced .shadow > span {
 		animation: none;
 	}
 </style>
