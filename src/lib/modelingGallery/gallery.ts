@@ -64,6 +64,7 @@ export function mountGallery(canvas: HTMLCanvasElement, opts: MountOptions) {
 		if (window.devicePixelRatio !== renderedDpr) resize();
 		const moving = controls.update(dt);
 		applyCamera();
+		if (!reducedMotion) gallery.setGrainTime(time / 1000);
 		const discsBusy = discs.update(dt, camera, canvas.height);
 		const piecesBusy = pieces.update(dt, camera.projectionMatrix.elements[5] * canvas.height * 0.5);
 		// The camera may have moved under a still mouse, so re-pick before drawing.

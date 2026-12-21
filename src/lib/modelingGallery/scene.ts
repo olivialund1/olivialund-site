@@ -239,6 +239,45 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 	reflector.patch(floorMat);
 	let reflections = true;
 
+	// Finish for the room surfaces only (art and labels must stay pixel-exact): a soft vignette and
+	// animated film grain, applied after color conversion.
+	const F = GALLERY.finish;
+	const finish = {
+		uGrain: { value: F.grain },
+		uGrainTime: { value: 0 },
+		uVignette: { value: F.vignette },
+		uResolution: { value: new Vector2(1, 1) },
+		uFinishOn: { value: 1 },
+	};
+	function addFinish(material: Material) {
+		const previous = material.onBeforeCompile;
+		const previousKey = material.customProgramCacheKey;
+		material.onBeforeCompile = (shader, r) => {
+			previous.call(material, shader, r);
+			Object.assign(shader.uniforms, finish);
+			shader.fragmentShader = shader.fragmentShader
+				.replace(
+					'#include <common>',
+					`#include <common>
+					uniform float uGrain, uGrainTime, uVignette, uFinishOn;
+					uniform vec2 uResolution;`,
+				)
+				.replace(
+					'#include <dithering_fragment>',
+					`#include <dithering_fragment>
+					if (uFinishOn > 0.5) {
+						vec2 sp = gl_FragCoord.xy / uResolution;
+						vec2 e = vec2((sp.x - 0.5) / 0.9, (0.55 - sp.y) / 0.8);
+						gl_FragColor.rgb *= 1.0 - uVignette * clamp((length(e) - 0.55) / 0.45, 0.0, 1.0);
+						vec2 g = gl_FragCoord.xy + uGrainTime * vec2(37.0, 17.0);
+						gl_FragColor.rgb += (fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain;
+					}`,
+				);
+		};
+		material.customProgramCacheKey = () => `${previousKey.call(material)}|finish`;
+	}
+	[wallMat, floorMat, ceilingMat].forEach(addFinish);
+
 	function resize(width: number, height: number) {
 		// Re-read the pixel ratio every time: browser zoom and moving to another monitor change it.
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, GALLERY.maxDpr));
@@ -250,6 +289,7 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 		camera.setViewOffset(width, height, 0, cam.horizonShift * height, width, height);
 		renderer.setSize(width, height, false);
 		reflector.setSize(canvas.width, canvas.height);
+		finish.uResolution.value.set(canvas.width, canvas.height);
 	}
 
 	/** Horizontal field of view in radians, for mapping drag pixels to yaw. */
@@ -258,7 +298,12 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 	}
 
 	function render() {
-		if (reflections) reflector.update(scene, camera, [floor]);
+		if (reflections) {
+			// The finish is screen-space; keep it out of the reflection's smaller render target.
+			finish.uFinishOn.value = 0;
+			reflector.update(scene, camera, [floor]);
+			finish.uFinishOn.value = 1;
+		}
 		renderer.render(scene, camera);
 	}
 
@@ -279,6 +324,10 @@ export function createGalleryScene(canvas: HTMLCanvasElement) {
 		resize,
 		horizontalFov,
 		render,
+		/** Advance the film grain; left alone under reduced motion, so the grain holds still. */
+		setGrainTime(seconds: number) {
+			finish.uGrainTime.value = Math.floor(seconds * F.grainFps) % 997;
+		},
 		/** Planar floor reflection: on for the high tier, off for low. */
 		setReflections(on: boolean) {
 			reflections = on;

@@ -40,8 +40,11 @@ export const GALLERY = {
 		fixture: { radius: 0.035, length: 0.15, tilt: 35, lensColor: '#ffffff' },
 		cove: { height: 0.6, intensity: 0.05 }, // faint glow along the top of the walls
 	},
+	// Film grain and vignette, applied in the room surfaces' shaders only, so art, essays and
+	// labels stay pixel-exact.
 	finish: {
-		grainOpacity: 0.09,
+		grain: 0.012, // ± in output color (~3/255)
+		grainFps: 12,
 		vignette: 0.42, // darkness at the corners
 	},
 	camera: {
