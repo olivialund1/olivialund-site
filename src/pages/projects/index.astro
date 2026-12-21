@@ -1,48 +1,82 @@
 ---
-import FormattedDate from '../../components/FormattedDate.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
 import { projects } from '../../data/projects';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+
+// Numbers follow publication order (oldest = 01), so a project keeps its
+// number forever; the list shows newest first.
+const rows = [...projects]
+	.sort((a, b) => a.date.localeCompare(b.date))
+	.map((project, i) => ({ ...project, num: String(i + 1).padStart(2, '0') }))
+	.reverse();
+
+// "2026-07-06" -> "Jul 06 2026" (the label style uppercases it). The dates are
+// calendar days, so format in UTC: local time would show the day before in the Americas.
+const formatDate = (iso: string) => {
+	const d = new Date(`${iso}T00:00:00Z`);
+	const month = d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+	return `${month} ${String(d.getUTCDate()).padStart(2, '0')} ${d.getUTCFullYear()}`;
+};
 ---
 
 <BaseLayout title={`Projects — ${SITE_TITLE}`} description={SITE_DESCRIPTION}>
 	<main>
 		<h1>Projects</h1>
-		<ul>
+		<ol class="rows">
 			{
-				projects.map((project) => (
+				rows.map((project) => (
 					<li>
+						<span class="num label" aria-hidden="true">
+							{project.num}
+						</span>
 						<a class="title" href={project.href}>
 							{project.title}
 						</a>
-						<span class="date">
-							<FormattedDate date={new Date(project.date)} />
+						<span class="meta label">
+							<time datetime={project.date}>{formatDate(project.date)}</time>
 						</span>
 					</li>
 				))
 			}
-		</ul>
+		</ol>
 	</main>
 </BaseLayout>
 
 <style>
-	ul {
+	.rows {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 	}
 	li {
-		display: flex;
+		display: grid;
+		grid-template-columns: auto 1fr auto;
 		align-items: baseline;
-		gap: 0.75em;
-		margin-bottom: 0.75em;
+		column-gap: 1.25em;
+		padding: 0.15em 0;
+	}
+	.num {
+		color: var(--text-secondary);
 	}
 	.title {
 		text-decoration: underline;
 		color: var(--text-primary);
 	}
-	.date {
+	.title:hover {
+		color: var(--accent);
+	}
+	.meta {
 		color: var(--text-secondary);
 		white-space: nowrap;
+	}
+	/* Narrow screens: the date drops under the title, aligned with it. */
+	@media (max-width: 520px) {
+		li {
+			grid-template-columns: auto 1fr;
+			padding: 0.35em 0;
+		}
+		.meta {
+			grid-column: 2;
+		}
 	}
 </style>

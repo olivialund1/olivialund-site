@@ -35,12 +35,19 @@ const links = [
 		margin: 0;
 		padding: 0;
 	}
-	li {
-		margin-bottom: 0.75em;
-	}
+	/* Compact list: one line-height per link (about 32px) on desktop,
+	 * a full 44px tap target on phones. */
 	a {
+		display: inline-block;
 		text-decoration: underline;
 		color: var(--text-primary);
+	}
+	@media (max-width: 720px) {
+		a {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+		}
 	}
 	a:hover {
 		color: var(--accent);

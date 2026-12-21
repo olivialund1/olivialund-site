@@ -12,6 +12,8 @@ const { date } = Astro.props;
 			year: 'numeric',
 			month: 'long',
 			day: 'numeric',
+			// Content dates are calendar days parsed as UTC midnight; local time would show the day before.
+			timeZone: 'UTC',
 		})
 	}
 </time>

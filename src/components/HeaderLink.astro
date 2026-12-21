@@ -4,15 +4,21 @@ import type { HTMLAttributes } from 'astro/types';
 type Props = HTMLAttributes<'a'>;
 
 const { href, class: className, ...props } = Astro.props;
+
+// Mark the current section for screen readers (Projects stays current on its sub-pages).
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const target = String(href).replace(/\/$/, '') || '/';
+const current = target === '/' ? path === '/' : path === target || path.startsWith(`${target}/`);
 ---
 
-<a href={href} class:list={[className]} {...props}>
+<a href={href} class:list={[className]} aria-current={current ? 'page' : undefined} {...props}>
 	<slot />
 </a>
 <style>
 	a {
-		display: inline-block;
-		padding: 1em 0.5em;
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
 		color: var(--text-primary);
 		text-decoration: none;
 	}

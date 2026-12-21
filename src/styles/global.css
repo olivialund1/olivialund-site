@@ -145,14 +145,20 @@ body {
 	word-wrap: break-word;
 	overflow-wrap: break-word;
 	color: var(--text-primary);
-	font-size: 20px;
-	line-height: 1.7;
+	font-size: var(--text-size);
+	line-height: var(--leading);
+}
+
+/* One column for header, content and footer, so their left edges line up.
+ * Full-width pieces (the orrery) override main's width. */
+.grid,
+main {
+	width: var(--measure);
+	max-width: calc(100% - 2 * var(--gutter));
+	margin-inline: auto;
 }
 main {
-	width: 720px;
-	max-width: calc(100% - 2em);
-	margin: auto;
-	padding: 3em 1em;
+	padding: 3em 0;
 }
 h1,
 h2,
@@ -162,6 +168,7 @@ h5,
 h6 {
 	margin: 0 0 0.5rem 0;
 	font-family: var(--font-heading);
+	font-weight: var(--heading-weight);
 	color: rgb(var(--black));
 	line-height: 1.2;
 }
@@ -234,11 +241,11 @@ hr {
 	border-top: 1px solid rgb(var(--gray-light));
 }
 @media (max-width: 720px) {
-	body {
-		font-size: 18px;
+	:root {
+		--text-size: 18px;
 	}
 	main {
-		padding: 1em;
+		padding: 1.5em 0;
 	}
 }
 

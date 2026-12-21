@@ -11,9 +11,13 @@ const { showThemeToggle = true } = Astro.props;
 ---
 
 <header>
-	<nav>
-		<a href="/" class="site-title">{SITE_TITLE}</a>
-		<div class="internal-links">
+	<nav class="grid" aria-label="Main">
+		<a href="/" class="home">
+			<!-- 48px source shown at 24px for 2x screens; decorative, the name is the label. -->
+			<img src="/star-mark-48.png" width="24" height="24" alt="" aria-hidden="true" />
+			<span>{SITE_TITLE}</span>
+		</a>
+		<div class="internal-links label">
 			<HeaderLink href="/">Home</HeaderLink>
 			<HeaderLink href="/projects">Projects</HeaderLink>
 			<HeaderLink href="/links">Links</HeaderLink>
@@ -23,8 +27,6 @@ const { showThemeToggle = true } = Astro.props;
 </header>
 <style>
 	header {
-		margin: 0;
-		padding: 0 1em;
 		background: var(--bg);
 	}
 	nav {
@@ -32,21 +34,34 @@ const { showThemeToggle = true } = Astro.props;
 		align-items: center;
 		justify-content: space-between;
 		flex-wrap: wrap;
+		column-gap: 1.5em;
+		padding-top: 0.5em;
 	}
-	.site-title {
-		padding: 1em 0.5em 1em 0;
+	.home {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
 		color: var(--text-primary);
 		text-decoration: none;
 	}
-	.site-title:hover {
+	.home:hover span {
 		text-decoration: underline;
+	}
+	.home img {
+		display: block;
+		flex: none;
+		border-radius: 0;
 	}
 	.internal-links {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
+		gap: 0 1.5em;
 	}
-	.internal-links :global(.theme-toggle) {
-		margin-left: 0.5em;
+	@media (max-width: 480px) {
+		.internal-links {
+			gap: 0 1.25em;
+		}
 	}
 </style>
