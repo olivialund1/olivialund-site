@@ -144,10 +144,14 @@ export const GALLERY = {
 			line: 45,
 			size: [1.2, 3], // CSS px
 			restBrightness: 0.45, // between twinkles (0 to 1)
-			rise: [16, 44], // CSS px per second
-			drift: 10, // sideways wander, CSS px per second
-			life: [1.6, 3.2], // seconds
-			twinkleHz: [1.2, 3.5],
+			// They hover around the letters rather than rising: each appears a little way off a
+			// letter stroke, drifts slowly in a random direction, and sways gently as it goes.
+			spread: [3, 16], // how far from the letter strokes they appear, CSS px
+			speed: [2, 7], // drift, CSS px per second
+			wander: [2, 5], // gentle sway, CSS px
+			wanderHz: [0.15, 0.4],
+			life: [2.4, 4.8], // seconds
+			twinkleHz: [0.8, 2.4],
 		},
 		glint: { size: [14, 22], interval: [1.2, 2.6], duration: 0.45 },
 		fadeMs: 450, // the black screen fades away on Enter

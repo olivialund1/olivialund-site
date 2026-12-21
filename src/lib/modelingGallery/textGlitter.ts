@@ -1,6 +1,7 @@
-// Pink and purple glitter rising off a few lines of text, the way the sparkles rise off the floor
-// discs: each sparkle starts somewhere inside a letter, drifts up, twinkles in sharp flicks and
-// fades; now and then a 4-point star glints on the first line. Drawn on a 2D canvas behind the text.
+// Pink and purple glitter hovering around a few lines of text, twinkling like the sparkles over the
+// floor discs: each sparkle appears just off a letter stroke, drifts slowly and sways, twinkles in
+// sharp flicks and fades; now and then a 4-point star glints on the first line. Drawn on a 2D canvas
+// behind the text.
 import { GALLERY } from './config';
 
 const E = GALLERY.entry;
@@ -14,6 +15,8 @@ interface Sparkle {
 	y: number;
 	vx: number;
 	vy: number;
+	wander: number; // sway amplitude
+	wanderHz: number;
 	life: number;
 	age: number;
 	hz: number;
@@ -70,7 +73,7 @@ function starSprite(color: string): HTMLCanvasElement {
 }
 
 /**
- * Points inside the letters of `el`, relative to `origin`. Draws the element's text off-screen in
+ * Points on the letters of `el`, relative to `origin`. Draws the element's text off-screen in
  * its own font and keeps the inked pixels; falls back to the element's box if the text wraps.
  */
 function glyphPoints(el: HTMLElement, origin: DOMRect): Point[] {
@@ -133,10 +136,17 @@ export function createTextGlitter(canvas: HTMLCanvasElement, sources: GlitterSou
 	function spawn(p: Sparkle, set: number, staggered: boolean) {
 		const points = spawnSets[set];
 		const [x, y] = points.length ? points[(Math.random() * points.length) | 0] : [0, 0];
-		p.x = x;
-		p.y = y;
-		p.vx = rand(-E.sparkles.drift, E.sparkles.drift);
-		p.vy = -rand(E.sparkles.rise[0], E.sparkles.rise[1]);
+		// Start a little way off the stroke, then drift slowly in any direction.
+		const away = Math.random() * TAU;
+		const dist = rand(E.sparkles.spread[0], E.sparkles.spread[1]);
+		p.x = x + Math.cos(away) * dist;
+		p.y = y + Math.sin(away) * dist;
+		const heading = Math.random() * TAU;
+		const speed = rand(E.sparkles.speed[0], E.sparkles.speed[1]);
+		p.vx = Math.cos(heading) * speed;
+		p.vy = Math.sin(heading) * speed;
+		p.wander = rand(E.sparkles.wander[0], E.sparkles.wander[1]);
+		p.wanderHz = rand(E.sparkles.wanderHz[0], E.sparkles.wanderHz[1]);
 		p.life = rand(E.sparkles.life[0], E.sparkles.life[1]);
 		p.age = staggered ? Math.random() * p.life : 0;
 		p.hz = rand(E.sparkles.twinkleHz[0], E.sparkles.twinkleHz[1]);
@@ -163,8 +173,9 @@ export function createTextGlitter(canvas: HTMLCanvasElement, sources: GlitterSou
 		for (const list of sparkles) {
 			for (const p of list) {
 				const a = p.age / p.life;
-				const x = p.x + p.vx * p.age;
-				const y = p.y + p.vy * p.age;
+				const sway = Math.sin(TAU * p.wanderHz * p.age + p.phase);
+				const x = p.x + p.vx * p.age + sway * p.wander;
+				const y = p.y + p.vy * p.age + Math.cos(TAU * p.wanderHz * 0.8 * p.age + p.phase) * p.wander * 0.6;
 				const spike = Math.pow(0.5 + 0.5 * Math.sin(TAU * p.hz * time + p.phase), 14);
 				const rest = E.sparkles.restBrightness;
 				const alpha = Math.min(a / 0.12, 1) * Math.pow(1 - a, 1.3) * (rest + (1 - rest) * spike);
