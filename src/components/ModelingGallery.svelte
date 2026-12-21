@@ -2,6 +2,7 @@
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { intro, pieces, spots, startHeading, startSpotId } from '../data/modelingGallery';
 	import { mountGallery } from '../lib/modelingGallery/gallery';
+	import Entry from './ModelingGalleryEntry.svelte';
 	import LabelCard from './ModelingGalleryLabelCard.svelte';
 	import GalleryList from './ModelingGalleryList.svelte';
 	import Magazine from './ModelingGalleryMagazine.svelte';
@@ -12,7 +13,7 @@
 	let reducedMotion = false;
 	let touch = false;
 	let webgl = true;
-	/** 'entry' (title card over the dimmed room), 'room', or 'list' */
+	/** 'entry' (the black title screen), 'room', or 'list' */
 	let mode = 'entry';
 	/** The open overlay: { kind: 'label' | 'magazine', piece, returnFocus } */
 	let overlay = null;
@@ -22,10 +23,10 @@
 		: 'Click a circle to move · Arrow keys or drag to look around · Click a piece to open';
 
 	// The room only takes input while it's showing with nothing over it, and stops rendering while
-	// the list or an overlay hides it. (Behind the entry card it keeps animating, dimmed.)
+	// the entry screen, the list or an overlay covers it.
 	$: if (gallery) {
 		gallery.setInputEnabled(mode === 'room' && !overlay);
-		gallery.setPaused(mode === 'list' || overlay !== null);
+		gallery.setPaused(mode !== 'room' || overlay !== null);
 	}
 	$: if (typeof document !== 'undefined') setPageInert(overlay !== null);
 
@@ -107,15 +108,7 @@
 	{/if}
 
 	{#if mode === 'entry'}
-		<div class="entry">
-			<div class="entry-card">
-				<h2>{intro.title}</h2>
-				<p class="line">{intro.line}</p>
-				<p class="hint">{hint}</p>
-				<button class="enter" on:click={enterRoom}>Enter</button>
-				<button class="link" on:click={showList}>View as list</button>
-			</div>
-		</div>
+		<Entry title={intro.title} line={intro.line} {hint} {reducedMotion} onEnter={enterRoom} onList={showList} />
 	{:else if mode === 'room'}
 		<button class="link as-list" on:click={showList}>View as list</button>
 	{:else}
@@ -147,46 +140,6 @@
 		-webkit-user-select: none;
 		-webkit-tap-highlight-color: transparent;
 	}
-	.entry {
-		position: absolute;
-		inset: 0;
-		display: grid;
-		place-items: center;
-		padding: 1.5em;
-		background: rgba(11, 11, 11, 0.62);
-		color: var(--text-primary);
-		text-align: center;
-	}
-	.entry-card {
-		max-width: 34em;
-	}
-	.entry h2 {
-		margin: 0 0 0.35em;
-		font-size: clamp(2rem, 6vw, 3.2rem);
-	}
-	.line {
-		margin: 0 0 1.5em;
-		opacity: 0.85;
-	}
-	.hint {
-		margin: 0 0 2em;
-		font-size: 0.85rem;
-		opacity: 0.6;
-	}
-	.enter {
-		display: block;
-		margin: 0 auto 1.1em;
-		padding: 0.45em 2.2em;
-		border: 1px solid currentColor;
-		border-radius: 999px;
-		background: none;
-		color: var(--text-primary);
-		font: inherit;
-		cursor: pointer;
-	}
-	.enter:hover {
-		background: rgba(255, 255, 255, 0.08);
-	}
 	.link {
 		padding: 0;
 		border: none;
@@ -200,7 +153,6 @@
 	.link:hover {
 		color: var(--accent-dark);
 	}
-	.enter:focus-visible,
 	.link:focus-visible {
 		outline: 2px solid var(--accent);
 		outline-offset: 3px;

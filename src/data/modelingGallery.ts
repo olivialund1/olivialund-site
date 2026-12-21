@@ -53,10 +53,10 @@ export const spots: Spot[] = cells.map((c) => ({ id: c.id, x: c.x, z: c.z }));
 export const startSpotId = 'hinge';
 export const startHeading = 0; // degrees: facing up the long hall
 
-/** Entry screen copy (placeholder). */
+/** Entry screen copy. */
 export const intro = {
-	title: 'Placeholder Gallery Title',
-	line: 'A placeholder line about what this room holds.',
+	title: 'The Gallery',
+	line: 'My Modeling Experiences',
 };
 
 // ---- Placeholder content (v1) ----

@@ -135,6 +135,23 @@ export const GALLERY = {
 		// Discs fade out as the camera comes within this range, including the one you're on.
 		fade: { near: 0.6, far: 1.4 },
 	},
+	// The entry screen: glitter rising off the title and subtitle, like the sparkles above the discs.
+	entry: {
+		// The discs' lavender, the site's dark-mode accent pink, and a near-white so it sparkles.
+		colors: ['#C998DF', '#F4B6ED', '#F7EEFF'],
+		sparkles: {
+			title: 110, // alive at once, per line of text
+			line: 45,
+			size: [1.2, 3], // CSS px
+			restBrightness: 0.45, // between twinkles (0 to 1)
+			rise: [16, 44], // CSS px per second
+			drift: 10, // sideways wander, CSS px per second
+			life: [1.6, 3.2], // seconds
+			twinkleHz: [1.2, 3.5],
+		},
+		glint: { size: [14, 22], interval: [1.2, 2.6], duration: 0.45 },
+		fadeMs: 450, // the black screen fades away on Enter
+	},
 	quality: {
 		frameBudgetMs: 20, // average frame time above this drops to the low tier
 		warmupMs: 300,
