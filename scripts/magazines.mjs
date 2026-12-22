@@ -1,4 +1,4 @@
-// Magazine page assets for the modeling gallery.
+// Magazine page and standalone photo assets for the modeling gallery.
 //
 //   node scripts/magazines.mjs <modelGalleryDir>
 //
@@ -62,6 +62,20 @@ async function load(path, half) {
 
 async function write(img, out) {
 	await img.resize({ height: PAGE_HEIGHT, withoutEnlargement: true }).webp({ quality: QUALITY }).toFile(out);
+	const { width, height } = await sharp(out).metadata();
+	console.log(`  ${out}  ${width}x${height}  ${Math.round(statSync(out).size / 1024)} KB`);
+}
+
+// Standalone photos: one picture, for the frame on the wall and the viewer.
+const PHOTOS = [{ id: 'global', folder: 'global', from: 'global1' }];
+
+for (const p of PHOTOS) {
+	const src = join(root, p.folder);
+	const outDir = join('public', 'gallery', p.id);
+	mkdirSync(outDir, { recursive: true });
+	console.log(p.id);
+	const out = join(outDir, 'photo.webp');
+	await sharp(find(src, p.from)).rotate().resize({ height: PAGE_HEIGHT, withoutEnlargement: true }).webp({ quality: 90 }).toFile(out);
 	const { width, height } = await sharp(out).metadata();
 	console.log(`  ${out}  ${width}x${height}  ${Math.round(statSync(out).size / 1024)} KB`);
 }

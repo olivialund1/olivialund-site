@@ -66,7 +66,13 @@ export type CharacterSelectMedia = {
 	detailView?: boolean;
 	characters: Character[];
 };
-export type Media = MagazineMedia | TextMagazineMedia | CharacterSelectMedia;
+/** One standalone photograph: it hangs in the frame and opens on its own. */
+export type PhotoMedia = {
+	type: 'photo';
+	src: string;
+	alt: string;
+};
+export type Media = MagazineMedia | TextMagazineMedia | CharacterSelectMedia | PhotoMedia;
 
 export type Piece = {
 	id: string;
@@ -269,18 +275,14 @@ export const pieces: Piece[] = [
 		},
 	},
 	{
-		id: 'piece-4',
+		id: 'global',
 		slot: 4,
-		title: 'Placeholder Title Four',
-		date: '2021',
-		location: 'Placeholder Runway',
-		credits: credits(['Photographer', 'Placeholder Name'], ['Designer', 'Placeholder House']),
-		labelShort: 'A runway season. Placeholder line.',
-		labelBody: labelBody(5),
+		title: 'Global', // working title
+		labelShort: 'Label text to come.',
 		media: {
-			type: 'magazine',
-			cover: 'placeholder:5:cover:3x4',
-			pages: photoPages(5, ['3x4', '2x3', '2x3', '4x5', '1x1', '2x3', '4x5']),
+			type: 'photo',
+			src: '/gallery/global/photo.webp',
+			alt: 'Motion-blurred photograph at night: running through city lights under a clear umbrella, in a striped sweater, pink trousers and white sneakers',
 		},
 	},
 	{

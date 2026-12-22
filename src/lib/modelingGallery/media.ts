@@ -13,12 +13,17 @@ export function wallArt(media: Media): WallArt {
 			return { kind: 'image', src: media.wall ?? media.cover };
 		case 'character-select':
 			return { kind: 'image', src: media.cover };
+		case 'photo':
+			return { kind: 'image', src: media.src };
 	}
 }
 
-/** A piece cover made for the wall (shown even when the frames are plain white). */
+/**
+ * A picture made for the wall, shown even when the frames are plain white: a standalone photo, the
+ * character-select cover (the chair), or a magazine's piece cover.
+ */
 export function hasWallCover(media: Media): boolean {
-	return media.type === 'magazine' && !!media.wall;
+	return media.type === 'photo' || media.type === 'character-select' || (media.type === 'magazine' && !!media.wall);
 }
 
 /** The list view's button for opening a piece. */
@@ -30,5 +35,7 @@ export function openLabel(media: Media): string {
 			return 'Read the essay';
 		case 'character-select':
 			return 'Choose a character';
+		case 'photo':
+			return 'View the photograph';
 	}
 }
