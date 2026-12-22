@@ -1,0 +1,95 @@
+// Magazine page assets for the modeling gallery.
+//
+//   node scripts/magazines.mjs <modelGalleryDir>
+//
+// Reads the scans in <modelGalleryDir>/<folder>/ and writes WebP pages into
+// public/gallery/<pieceId>/. Nothing in the source folders is ever written, moved or deleted; only
+// the converted outputs land in the repo. Rerun whenever the scans change.
+//
+// Two kinds of source:
+//   pages   single pages, listed in reading order (pairs given together land on one spread)
+//   spreads two-page scans, split down the middle into left and right pages
+// Each piece also gets cover.webp, for the magazine's front cover, and wall.webp: its piece cover
+// (piece_cover.*) flattened onto white, for the picture in the frame on the wall.
+import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import sharp from 'sharp';
+
+const PAGE_HEIGHT = 1600; // px; pages show at most about screen height, at up to 2x
+const QUALITY = 82;
+const WALL_SIZE = 1024; // px on the long side, like the other wall covers
+
+const MAGAZINES = [
+	{
+		id: 'adam-1',
+		folder: 'adam1',
+		// Spreads as paired: cupid+plain, flowers+close, gold+pearls, cover+far.
+		pages: ['cupid', 'plain', 'flowers', 'close', 'gold', 'pearls', 'cover', 'far'],
+		cover: { from: 'cover' },
+		wall: 'piece_cover',
+	},
+	{
+		id: 'adam-2',
+		folder: 'adam2',
+		// Print order, by the folios: 96–97, 98–99, 100–101, 102–103.
+		spreads: ['diesel', 'river', 'chair', 'bench'],
+		cover: { from: 'diesel', half: 'right' },
+		wall: 'piece_cover',
+	},
+];
+
+const [root] = process.argv.slice(2);
+if (!root) {
+	console.error('usage: node scripts/magazines.mjs <modelGalleryDir>');
+	process.exit(1);
+}
+
+/** The file in `dir` whose name (before the extension, any case) is `name`. */
+function find(dir, name) {
+	const hit = readdirSync(dir).find((f) => /\.(jpe?g|png|tiff?|webp)$/i.test(f) && f.replace(/\.[^.]+$/, '').toLowerCase() === name);
+	if (!hit) throw new Error(`no image named "${name}" in ${dir}`);
+	return join(dir, hit);
+}
+
+/** An oriented copy of the source, optionally its left or right half. */
+async function load(path, half) {
+	const img = sharp(path).rotate();
+	if (!half) return img;
+	const { width, height } = await sharp(await img.clone().toBuffer()).metadata();
+	const w = Math.floor(width / 2);
+	return sharp(path).rotate().extract({ left: half === 'left' ? 0 : width - w, top: 0, width: w, height });
+}
+
+async function write(img, out) {
+	await img.resize({ height: PAGE_HEIGHT, withoutEnlargement: true }).webp({ quality: QUALITY }).toFile(out);
+	const { width, height } = await sharp(out).metadata();
+	console.log(`  ${out}  ${width}x${height}  ${Math.round(statSync(out).size / 1024)} KB`);
+}
+
+for (const m of MAGAZINES) {
+	const src = join(root, m.folder);
+	if (!existsSync(src)) throw new Error(`missing ${src}`);
+	const outDir = join('public', 'gallery', m.id);
+	mkdirSync(outDir, { recursive: true });
+	console.log(m.id);
+	const jobs = m.pages
+		? m.pages.map((name, i) => ({ name, half: undefined, n: i + 1, tag: name }))
+		: m.spreads.flatMap((name, i) => [
+				{ name, half: 'left', n: i * 2 + 1, tag: `${name}-left` },
+				{ name, half: 'right', n: i * 2 + 2, tag: `${name}-right` },
+			]);
+	for (const j of jobs) {
+		await write(await load(find(src, j.name), j.half), join(outDir, `${String(j.n).padStart(2, '0')}-${j.tag}.webp`));
+	}
+	await write(await load(find(src, m.cover.from), m.cover.half), join(outDir, 'cover.webp'));
+	if (m.wall) {
+		const out = join(outDir, 'wall.webp');
+		await sharp(find(src, m.wall))
+			.flatten({ background: '#ffffff' })
+			.resize({ width: WALL_SIZE, height: WALL_SIZE, fit: 'inside', withoutEnlargement: true })
+			.webp({ quality: 90 })
+			.toFile(out);
+		const { width, height } = await sharp(out).metadata();
+		console.log(`  ${out}  ${width}x${height}  ${Math.round(statSync(out).size / 1024)} KB`);
+	}
+}

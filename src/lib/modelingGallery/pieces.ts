@@ -22,7 +22,7 @@ import { GALLERY } from './config';
 import { createPoolMaterial, createSpeckMaterial } from './glow';
 import { parsePlaceholder, placeholderCanvas } from './placeholders';
 import { slots } from './layout';
-import { wallArt } from './media';
+import { hasWallCover, wallArt } from './media';
 import { FLOOR_DECAL_LAYER, type GalleryScene } from './scene';
 
 const A = GALLERY.art;
@@ -30,7 +30,10 @@ const L = GALLERY.label;
 const P = GALLERY.pool;
 const S = GALLERY.frameSpecks;
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
-const SERIF = '"Times New Roman", Times, Georgia, serif';
+// The plaque matches the open label card: the site's heading face for the title, its mono for the
+// rest, all in capitals. ModelingGallery.svelte loads both fonts before the room is built.
+const FONT_HEAD = '"Inter Tight", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const FONT_MONO = '"Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
 
 export type PieceTarget = 'piece' | 'label';
 
@@ -53,77 +56,98 @@ export interface PieceHandle {
 	setHover(hover: boolean): void;
 }
 
-/** Wraps `text` into at most `maxLines` lines; returns the y below the last line. */
-function wrapText(
-	ctx: CanvasRenderingContext2D,
-	text: string,
-	x: number,
-	y: number,
-	maxWidth: number,
-	lineHeight: number,
-	maxLines: number,
-): number {
-	const words = text.split(/\s+/);
+/** Splits `text` into lines no wider than `maxWidth` in the context's current font. */
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+	const lines: string[] = [];
 	let line = '';
-	let lines = 0;
-	for (let i = 0; i < words.length; i++) {
-		const test = line ? `${line} ${words[i]}` : words[i];
-		if (ctx.measureText(test).width > maxWidth && line) {
-			if (lines === maxLines - 1) {
-				ctx.fillText(`${line}…`, x, y);
-				return y + lineHeight;
-			}
-			ctx.fillText(line, x, y);
-			y += lineHeight;
-			lines++;
-			line = words[i];
-		} else {
-			line = test;
-		}
+	for (const word of text.split(/\s+/).filter(Boolean)) {
+		const test = line ? `${line} ${word}` : word;
+		if (line && ctx.measureText(test).width > maxWidth) {
+			lines.push(line);
+			line = word;
+		} else line = test;
 	}
-	if (line) {
-		ctx.fillText(line, x, y);
-		y += lineHeight;
-	}
-	return y;
+	if (line) lines.push(line);
+	return lines;
 }
 
-/** The small museum plaque: title, date · location, the one-line label, first credit. */
-function labelTexture(piece: Piece): CanvasTexture {
-	const W = 680;
-	const H = Math.round((W * L.height) / L.width);
+/** The label's markdown as plain paragraphs: links keep their text, emphasis and quote marks go. */
+function plainParagraphs(md: string): string[] {
+	return md
+		.trim()
+		.split(/\n\s*\n/)
+		.map((block) =>
+			block
+				.replace(/^#{1,6}\s+|^>\s?/gm, '')
+				.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+				.replace(/\*\*([^*]+)\*\*/g, '$1')
+				.replace(/\*([^*]+)\*/g, '$1')
+				.replace(/\s+/g, ' ')
+				.trim(),
+		)
+		.filter(Boolean);
+}
+
+/** letterSpacing is newer than some TypeScript DOM typings; browsers without it just ignore it. */
+function setFont(ctx: CanvasRenderingContext2D, font: string, tracking: string) {
+	ctx.font = font;
+	(ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = tracking;
+}
+
+/**
+ * The wall plaque, laid out like the open label card: title, date · location, the whole label
+ * text, credits. Its height follows the text; `aspect` is height / width.
+ */
+function labelTexture(piece: Piece): { texture: CanvasTexture; aspect: number } {
+	const W = L.canvasWidth;
+	const pad = 56;
+	const width = W - pad * 2;
 	const c = document.createElement('canvas');
-	c.width = W;
-	c.height = H;
 	const ctx = c.getContext('2d')!;
+	type Run = { font: string; tracking: string; lines: string[]; lineHeight: number; alpha: number; gap: number };
+	const runs: Run[] = [];
+	let bodyLines = 0;
+	const add = (text: string, font: string, tracking: string, lineHeight: number, alpha: number, gap: number, maxLines = Infinity) => {
+		setFont(ctx, font, tracking);
+		let lines = wrapLines(ctx, text.toUpperCase(), width);
+		if (lines.length > maxLines) {
+			lines = lines.slice(0, Math.max(maxLines, 0));
+			if (lines.length) lines[lines.length - 1] += '…';
+		}
+		if (lines.length) runs.push({ font, tracking, lines, lineHeight, alpha, gap });
+		return lines.length;
+	};
+	const mono = (px: number) => `${px}px ${FONT_MONO}`;
+	add(piece.title, `600 48px ${FONT_HEAD}`, '0px', 54, 1, 0, 3);
+	const meta = [piece.date, piece.location].filter(Boolean).join(' · ');
+	if (meta) add(meta, mono(22), '0.08em', 32, 0.55, 8);
+	plainParagraphs(piece.labelBody ?? piece.labelShort).forEach((para, i) => {
+		bodyLines += add(para, mono(25), '0.08em', 40, 1, i === 0 ? 28 : 20, L.maxLines - bodyLines);
+	});
+	piece.credits?.forEach((cr, i) => add(`${cr.role}: ${cr.name}`, mono(20), '0.08em', 30, 0.55, i === 0 ? 26 : 0, 2));
+
+	const textH = runs.reduce((h, r) => h + r.gap + r.lines.length * r.lineHeight, 0);
+	const H = Math.max(Math.round(W * (L.height / L.width)), Math.ceil(pad * 2 + textH));
+	c.width = W;
+	c.height = H; // resets the context
 	ctx.fillStyle = GALLERY.colors.label;
 	ctx.fillRect(0, 0, W, H);
 	ctx.fillStyle = GALLERY.colors.labelText;
 	ctx.textBaseline = 'top';
-	const pad = 44;
-	const width = W - pad * 2;
-	let y = 44;
-	ctx.font = `bold 40px ${SERIF}`;
-	y = wrapText(ctx, piece.title, pad, y, width, 46, 2);
-	const meta = [piece.date, piece.location].filter(Boolean).join(' · ');
-	if (meta) {
-		ctx.globalAlpha = 0.65;
-		ctx.font = `26px ${SERIF}`;
-		y = wrapText(ctx, meta, pad, y + 4, width, 32, 1);
-		ctx.globalAlpha = 1;
+	let y = pad;
+	for (const r of runs) {
+		y += r.gap;
+		setFont(ctx, r.font, r.tracking);
+		ctx.globalAlpha = r.alpha;
+		for (const line of r.lines) {
+			ctx.fillText(line, pad, y);
+			y += r.lineHeight;
+		}
 	}
-	ctx.font = `italic 27px ${SERIF}`;
-	wrapText(ctx, piece.labelShort, pad, y + 18, width, 34, 3);
-	const credit = piece.credits?.[0];
-	if (credit) {
-		ctx.globalAlpha = 0.65;
-		ctx.font = `22px ${SERIF}`;
-		ctx.fillText(`${credit.role}: ${credit.name}`, pad, H - pad - 22);
-		ctx.globalAlpha = 1;
-	}
-	const tex = new CanvasTexture(c);
-	tex.colorSpace = SRGBColorSpace;
-	return tex;
+	ctx.globalAlpha = 1;
+	const texture = new CanvasTexture(c);
+	texture.colorSpace = SRGBColorSpace;
+	return { texture, aspect: H / W };
 }
 
 export function createPieces(
@@ -162,18 +186,21 @@ export function createPieces(
 
 		// Art is unlit so it reads as lit against the dark walls. Color fills (essays) are the exact
 		// hex: no lights, fog or tone mapping touch them.
+		// A.plain: every frame holds a plain white picture, photo and essay pieces alike, unless the
+		// piece has a cover made for the wall (on white already), which shows instead.
 		const wall = wallArt(piece.media);
-		const artMat = track.material(
-			new MeshBasicMaterial({ color: wall.kind === 'color' ? wall.color : 0xffffff, toneMapped: false, fog: false }),
-		);
+		const plain = A.plain && !hasWallCover(piece.media);
+		const artColor = plain ? A.plainColor : wall.kind === 'color' ? wall.color : 0xffffff;
+		const artMat = track.material(new MeshBasicMaterial({ color: artColor, toneMapped: false, fog: false }));
 		const art = new Mesh(unitPlane, artMat);
 		const frame = new Mesh(frameGeo, frameMat);
+		const label = labelTexture(piece);
 		const labelMat = track.material(
-			new MeshBasicMaterial({ map: track.texture(labelTexture(piece)), toneMapped: false, fog: false }),
+			new MeshBasicMaterial({ map: track.texture(label.texture), toneMapped: false, fog: false }),
 		);
 		labelMat.color.setScalar(L.brightness);
 		const plaque = new Mesh(unitPlane, labelMat);
-		plaque.scale.set(L.width, L.height, 1);
+		plaque.scale.set(L.width, L.width * label.aspect, 1);
 
 		const wallPoolMat = track.material(createPoolMaterial(GALLERY.colors.pool, P.intensity, P.topBias));
 		const wallPool = new Mesh(unitPlane, wallPoolMat);
@@ -230,7 +257,20 @@ export function createPieces(
 			art.visible = true;
 		}
 
-		if (wall.kind === 'image') {
+		if (plain && wall.kind === 'image') {
+			// Keep each frame at its cover's proportions; only the picture inside goes plain.
+			const info = parsePlaceholder(wall.src);
+			if (info) layout(info.aspect);
+			else {
+				layout(4 / 5);
+				const img = new Image();
+				img.onload = () => {
+					layout(img.naturalWidth / img.naturalHeight);
+					requestRender();
+				};
+				img.src = wall.src;
+			}
+		} else if (wall.kind === 'image') {
 			const info = parsePlaceholder(wall.src);
 			if (info) {
 				layout(info.aspect);
@@ -252,7 +292,7 @@ export function createPieces(
 
 		return {
 			piece,
-			brightensOnHover: wall.kind === 'image', // color fills always stay their exact hex
+			brightensOnHover: wall.kind === 'image' && !plain, // color fills always stay their exact hex
 			frame,
 			plaque,
 			artMat,

@@ -307,6 +307,9 @@
 		flex-direction: column;
 		padding: 7% 7% 10%;
 	}
+	.magazine :global(.mg-paper.mg-bleed) {
+		padding: 0;
+	}
 	.magazine :global(.mg-folio) {
 		position: absolute;
 		right: 0;

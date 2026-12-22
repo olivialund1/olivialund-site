@@ -27,6 +27,8 @@ export type PhotoPage = {
 	alt: string; // required
 	caption?: string;
 	fit?: 'contain' | 'cover';
+	/** A scanned magazine page: fills the page edge to edge, with no margin or added folio. */
+	bleed?: boolean;
 };
 
 /** A full-body cut-out (transparent background) for the character-select piece. */
@@ -45,7 +47,9 @@ export type Character = {
 // How a piece opens. Each type has its own viewer (src/components/modelingGalleryMedia/registry.js).
 export type MagazineMedia = {
 	type: 'magazine';
-	cover: string; // shown in the frame on the wall
+	cover: string; // the magazine's front cover (and, without `wall`, the frame on the wall)
+	/** The piece cover: the picture in the frame on the wall, on white. */
+	wall?: string;
 	pages: PhotoPage[];
 };
 export type TextMagazineMedia = {
@@ -179,23 +183,34 @@ const characters: Character[] = characterLetters.map((letters) => {
 	};
 });
 
+/** Real magazine pages: full-bleed scans in public/gallery/<piece>/<name>.webp. */
+const magazinePages = (piece: string, list: [string, string][]): PhotoPage[] =>
+	list.map(([name, alt]) => ({ src: `/gallery/${piece}/${name}.webp`, alt, fit: 'cover', bleed: true }));
+
 const credits = (...pairs: [string, string][]) => pairs.map(([role, name]) => ({ role, name }));
 
 // Ordered by slot; "Piece N" on the placeholder images is slot + 1.
 export const pieces: Piece[] = [
 	{
-		id: 'piece-1',
+		id: 'adam-1',
 		slot: 0,
-		title: 'Placeholder Title One',
-		date: '2019',
-		location: 'Placeholder City',
-		credits: credits(['Photographer', 'Placeholder Name'], ['Agency', 'Placeholder Agency']),
-		labelShort: 'A first test shoot. Placeholder line.',
-		labelBody: labelBody(1),
+		title: 'Beauty Story', // working title
+		labelShort: 'Label text to come.',
 		media: {
 			type: 'magazine',
-			cover: 'placeholder:1:cover:4x5',
-			pages: photoPages(1, ['4x5', '2x3', '4x5', '3x2', '4x5', '2x3']),
+			cover: '/gallery/adam-1/cover.webp',
+			wall: '/gallery/adam-1/wall.webp',
+			// Single pages, paired onto spreads: cupid + plain, flowers + close, gold + pearls, cover + far.
+			pages: magazinePages('adam-1', [
+				['01-cupid', 'Beauty close-up: a heart and cupid drawn on the cheek, red lips, a strand of hair across the face'],
+				['02-plain', 'Beauty close-up: cheek resting on a hand, flushed cheeks and coral lips'],
+				['03-flowers', 'Beauty portrait: pink flower decals beside the eye, hair blowing back'],
+				['04-close', 'Extreme close-up: gold brows, pink metallic eyeshadow and glossy lips'],
+				['05-gold', 'Beauty portrait: a hand at the cheek, looking off to the side'],
+				['06-pearls', 'Portrait: pearls and white flower clips threaded through long straight hair'],
+				['07-cover', 'Beauty portrait: head resting on folded arms, flushed cheeks and coral lips'],
+				['08-far', 'Portrait: chin on hands, gold brows and pink eyeshadow'],
+			]),
 		},
 	},
 	{
@@ -229,18 +244,27 @@ export const pieces: Piece[] = [
 		},
 	},
 	{
-		id: 'piece-3',
+		id: 'adam-2',
 		slot: 3,
-		title: 'Placeholder Title Three',
-		date: '2020',
-		location: 'Placeholder Beach',
-		credits: credits(['Photographer', 'Placeholder Name'], ['Client', 'Placeholder Brand']),
-		labelShort: 'A campaign. Placeholder line.',
-		labelBody: labelBody(4),
+		title: 'A Dose of Glamour', // the story's headline, “Μια δόση γκλαμουρ”
+		date: 'November 2024',
+		credits: credits(['Photographer', 'Adam Mayer'], ['Styling', 'Adam Mayer & Alisa Radoi'], ['Magazine', 'InStyle Greece']),
+		labelShort: 'Label text to come.',
 		media: {
 			type: 'magazine',
-			cover: 'placeholder:4:cover:3x2',
-			pages: photoPages(4, ['3x2', '4x5', '2x3', '4x5']),
+			cover: '/gallery/adam-2/cover.webp',
+			wall: '/gallery/adam-2/wall.webp',
+			// Two-page scans split into pages, in print order (pp. 96–103).
+			pages: magazinePages('adam-2', [
+				['01-diesel-left', 'Opening page: a sculpted purple metallic strapless dress against red, with the headline “Μια δόση γκλαμουρ”'],
+				['02-diesel-right', 'Close-up: blue cat-eye sunglasses and a white knit top with a Diesel logo, against red'],
+				['03-river-left', 'A pink satin corset dress and black choker against a concrete wall'],
+				['04-river-right', 'A red dress and red tights, one arm raised, under a steel bridge'],
+				['05-chair-left', 'A black velvet tuxedo jacket with white lapels and white tights, seated on a white chair'],
+				['06-chair-right', 'A cropped black top with a jewelled collar, black trousers and a quilted bag, by a river railing'],
+				['07-bench-left', 'A pink tweed jacket and skirt over a black bra top, seated on a bench'],
+				['08-bench-right', 'A black strapless dress with pink feather sleeves and a sheer train, with patterned tights'],
+			]),
 		},
 	},
 	{

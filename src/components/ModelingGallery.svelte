@@ -92,10 +92,21 @@
 		// ?quality=high|low forces a tier for testing; otherwise the gallery measures and picks.
 		const param = new URLSearchParams(window.location.search).get('quality');
 		forcedQuality = param === 'high' || param === 'low' ? param : undefined;
-		build({ spotId: startSpotId, heading: startHeading });
-		themeObserver = new MutationObserver(onThemeChange);
-		themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+		// The plaques are drawn in the site's fonts, so wait for them (briefly) before building.
+		loadFonts().then(() => {
+			if (destroyed) return;
+			build({ spotId: startSpotId, heading: startHeading });
+			themeObserver = new MutationObserver(onThemeChange);
+			themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+		});
 	});
+
+	let destroyed = false;
+	function loadFonts() {
+		const fonts = ['600 48px "Inter Tight"', '25px "Geist Mono"'].map((f) => document.fonts?.load(f));
+		const timeout = new Promise((r) => setTimeout(r, 2000));
+		return Promise.race([Promise.all(fonts), timeout]).catch(() => {});
+	}
 
 	function build(view) {
 		try {
@@ -148,6 +159,7 @@
 
 	// No View Transitions on this site, so unmount (and full navigation) is the only teardown needed.
 	onDestroy(() => {
+		destroyed = true;
 		themeObserver?.disconnect();
 		gallery?.dispose();
 		gallery = null;

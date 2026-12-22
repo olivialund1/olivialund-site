@@ -79,7 +79,7 @@ export async function buildPhotoPages(piece: Piece, revokers: (() => void)[]): P
 	cover.inner.append(coverImg, coverTitle(piece));
 
 	const interior = media.pages.map((p, i) => {
-		const { el, inner } = page(`mg-paper mg-photo${p.fit === 'cover' ? ' mg-fit-cover' : ''}`, false);
+		const { el, inner } = page(`mg-paper mg-photo${p.fit === 'cover' ? ' mg-fit-cover' : ''}${p.bleed ? ' mg-bleed' : ''}`, false);
 		const figure = make('figure', 'mg-figure');
 		const box = make('div', 'mg-imgbox');
 		const img = make('img', '') as HTMLImageElement;
@@ -89,7 +89,8 @@ export async function buildPhotoPages(piece: Piece, revokers: (() => void)[]): P
 		box.append(img);
 		figure.append(box);
 		if (p.caption) figure.append(make('figcaption', 'mg-caption', p.caption));
-		inner.append(figure, folio(i + 1));
+		inner.append(figure);
+		if (!p.bleed) inner.append(folio(i + 1));
 		return { el, label: String(i + 1) };
 	});
 

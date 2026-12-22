@@ -60,6 +60,8 @@ export const GALLERY = {
 	},
 	// Each frame is centered in its wall slot, with its label hanging to the right.
 	art: {
+		plain: true, // every frame holds a plain white picture instead of its cover or color
+		plainColor: '#ffffff',
 		centerHeight: 1.5,
 		maxWidth: 1.3, // photo frames fit inside this box at the cover's aspect
 		maxHeight: 1.5,
@@ -72,9 +74,11 @@ export const GALLERY = {
 	},
 	label: {
 		width: 0.34,
-		height: 0.22,
+		height: 0.15, // the shortest a plaque gets; longer text makes it taller
 		gap: 0.28, // between frame edge and label
 		centerHeight: 1.25,
+		canvasWidth: 900, // texture px; the height follows the text
+		maxLines: 16, // of label text, before it's cut off with …
 		brightness: 0.8, // plaques are unlit; this keeps them from glowing
 		hoverBrightness: 1,
 	},

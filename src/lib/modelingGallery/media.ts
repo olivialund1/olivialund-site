@@ -10,9 +10,15 @@ export function wallArt(media: Media): WallArt {
 		case 'text-magazine':
 			return { kind: 'color', color: media.color };
 		case 'magazine':
+			return { kind: 'image', src: media.wall ?? media.cover };
 		case 'character-select':
 			return { kind: 'image', src: media.cover };
 	}
+}
+
+/** A piece cover made for the wall (shown even when the frames are plain white). */
+export function hasWallCover(media: Media): boolean {
+	return media.type === 'magazine' && !!media.wall;
 }
 
 /** The list view's button for opening a piece. */
