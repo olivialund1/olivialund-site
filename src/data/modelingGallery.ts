@@ -253,7 +253,8 @@ export const pieces: Piece[] = [
 		media: {
 			type: 'magazine',
 			cover: '/gallery/adam-2/cover.webp',
-			wall: '/gallery/adam-2/wall.webp',
+			// No wall cover yet (the marie claire logo in adam2/piece_cover.png is the wrong one), so
+			// its frame shows a plain white picture. Add `wall: '/gallery/adam-2/wall.webp'` with the new one.
 			// Two-page scans split into pages, in print order (pp. 96–103).
 			pages: magazinePages('adam-2', [
 				['01-diesel-left', 'Opening page: a sculpted purple metallic strapless dress against red, with the headline “Μια δόση γκλαμουρ”'],

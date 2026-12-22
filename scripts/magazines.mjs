@@ -34,7 +34,7 @@ const MAGAZINES = [
 		// Print order, by the folios: 96–97, 98–99, 100–101, 102–103.
 		spreads: ['diesel', 'river', 'chair', 'bench'],
 		cover: { from: 'diesel', half: 'right' },
-		wall: 'piece_cover',
+		// wall: 'piece_cover', // the current file is the wrong logo; restore once it's replaced
 	},
 ];
 
