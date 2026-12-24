@@ -309,6 +309,11 @@
 	}
 	.magazine :global(.mg-paper.mg-bleed) {
 		padding: 0;
+		background: #ffffff; /* scans are on pure white */
+	}
+	.magazine :global(.mg-paper.mg-framed) {
+		padding: 9%;
+		background: #ffffff;
 	}
 	.magazine :global(.mg-folio) {
 		position: absolute;

@@ -29,6 +29,8 @@ export type PhotoPage = {
 	fit?: 'contain' | 'cover';
 	/** A scanned magazine page: fills the page edge to edge, with no margin or added folio. */
 	bleed?: boolean;
+	/** The whole photo inset on white paper, with an even margin and no folio. */
+	framed?: boolean;
 };
 
 /** A full-body cut-out (transparent background) for the character-select piece. */
@@ -50,6 +52,8 @@ export type MagazineMedia = {
 	cover: string; // the magazine's front cover (and, without `wall`, the frame on the wall)
 	/** The piece cover: the picture in the frame on the wall, on white. */
 	wall?: string;
+	/** false: the cover image carries its own title, so none is laid over it. */
+	coverTitle?: boolean;
 	pages: PhotoPage[];
 };
 export type TextMagazineMedia = {
@@ -207,23 +211,32 @@ export const pieces: Piece[] = [
 	{
 		id: 'adam-1',
 		slot: 0,
-		title: 'Beauty Story', // working title
-		labelShort: 'Label text to come.',
+		title: 'Modern Renaissance',
+		date: 'February 2021',
+		credits: credits(['Photographer', 'Adam Mayer'], ['Makeup & hair', 'Celena San Juan'], ['Magazine', 'Marie Claire Ukraine']),
+		labelShort: 'This was the first editorial I ever booked, and remains one of my most cherished memories.',
+		labelBody:
+			'This was the first editorial I ever booked, and remains one of my most cherished memories. I remember being so giddy driving to Chicago with my dad (as I didn’t have my license yet) and then becoming even more stir crazy waiting for the photos to be released. These are the first photos I ever posted, and until that point has kept modeling a secret from many of my friends.',
 		media: {
 			type: 'magazine',
-			cover: '/gallery/adam-1/cover.webp',
+			cover: '/gallery/adam-1/cover.webp', // magazine_cover: the masthead page
+			coverTitle: false,
 			wall: '/gallery/adam-1/wall.webp',
-			// Single pages, paired onto spreads: cupid + plain, flowers + close, gold + pearls, cover + far.
-			pages: magazinePages('adam-1', [
-				['01-cupid', 'Beauty close-up: a heart and cupid drawn on the cheek, red lips, a strand of hair across the face'],
-				['02-plain', 'Beauty close-up: cheek resting on a hand, flushed cheeks and coral lips'],
-				['03-flowers', 'Beauty portrait: pink flower decals beside the eye, hair blowing back'],
-				['04-close', 'Extreme close-up: gold brows, pink metallic eyeshadow and glossy lips'],
-				['05-gold', 'Beauty portrait: a hand at the cheek, looking off to the side'],
-				['06-pearls', 'Portrait: pearls and white flower clips threaded through long straight hair'],
-				['07-cover', 'Beauty portrait: head resting on folded arms, flushed cheeks and coral lips'],
-				['08-far', 'Portrait: chin on hands, gold brows and pink eyeshadow'],
-			]),
+			// Spreads: cupid | plain, gold (framed in white) | flowers, close | pearls, far | cover.
+			pages: [
+				...magazinePages('adam-1', [
+					['01-cupid', 'Opening page: a heart and cupid drawn on the cheek, red lips, a strand of hair across the face, with the headline “Modern Renaissance”'],
+					['02-plain', 'Beauty close-up: cheek resting on a hand, flushed cheeks and coral lips'],
+				]),
+				{ src: '/gallery/adam-1/03-gold.webp', alt: 'Beauty portrait: a hand at the cheek, looking off to the side', framed: true },
+				...magazinePages('adam-1', [
+					['04-flowers', 'Beauty portrait: pink flower decals beside the eye, hair blowing back'],
+					['05-close', 'Extreme close-up: gold brows, pink metallic eyeshadow and glossy lips'],
+					['06-pearls', 'Portrait: pearls and white flower clips threaded through long straight hair'],
+					['07-far', 'Portrait: chin on hands, gold brows and pink eyeshadow'],
+				]),
+				{ src: '/gallery/adam-1/08-cover.webp', alt: 'Marie Claire Ukraine cover: head resting on folded arms, flushed cheeks and coral lips', bleed: true },
+			],
 		},
 	},
 	{

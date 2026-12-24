@@ -7,8 +7,10 @@
 // the converted outputs land in the repo. Rerun whenever the scans change.
 //
 // Two kinds of source:
-//   pages   single pages, listed in reading order (pairs given together land on one spread)
+//   pages   in reading order (pairs given together land on one spread): a single page by name, or
+//           [name, 'left' | 'right'] for one half of a two-page scan
 //   spreads two-page scans, split down the middle into left and right pages
+// Transparent areas are filled with white.
 // Each piece also gets cover.webp, for the magazine's front cover, and wall.webp: its piece cover
 // (piece_cover.*) flattened onto white, for the picture in the frame on the wall.
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
@@ -23,9 +25,18 @@ const MAGAZINES = [
 	{
 		id: 'adam-1',
 		folder: 'adam1',
-		// Spreads as paired: cupid+plain, flowers+close, gold+pearls, cover+far.
-		pages: ['cupid', 'plain', 'flowers', 'close', 'gold', 'pearls', 'cover', 'far'],
-		cover: { from: 'cover' },
+		// Spreads: cupid | plain, gold | flowers, close | pearls, far | cover.
+		pages: [
+			['cupid_plain', 'left'],
+			['cupid_plain', 'right'],
+			'gold',
+			'flowers',
+			['close_pearls', 'left'],
+			['close_pearls', 'right'],
+			'far',
+			'cover',
+		],
+		cover: { from: 'magazine_cover' },
 		wall: 'piece_cover',
 	},
 	{
@@ -61,7 +72,11 @@ async function load(path, half) {
 }
 
 async function write(img, out) {
-	await img.resize({ height: PAGE_HEIGHT, withoutEnlargement: true }).webp({ quality: QUALITY }).toFile(out);
+	await img
+		.flatten({ background: '#ffffff' })
+		.resize({ height: PAGE_HEIGHT, withoutEnlargement: true })
+		.webp({ quality: QUALITY })
+		.toFile(out);
 	const { width, height } = await sharp(out).metadata();
 	console.log(`  ${out}  ${width}x${height}  ${Math.round(statSync(out).size / 1024)} KB`);
 }
@@ -87,7 +102,11 @@ for (const m of MAGAZINES) {
 	mkdirSync(outDir, { recursive: true });
 	console.log(m.id);
 	const jobs = m.pages
-		? m.pages.map((name, i) => ({ name, half: undefined, n: i + 1, tag: name }))
+		? m.pages.map((page, i) => {
+				const [name, half] = Array.isArray(page) ? page : [page];
+				const tag = half ? (name.split('_')[half === 'left' ? 0 : 1] ?? `${name}-${half}`) : name;
+				return { name, half, n: i + 1, tag };
+			})
 		: m.spreads.flatMap((name, i) => [
 				{ name, half: 'left', n: i * 2 + 1, tag: `${name}-left` },
 				{ name, half: 'right', n: i * 2 + 2, tag: `${name}-right` },
