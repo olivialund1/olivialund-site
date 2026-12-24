@@ -319,9 +319,9 @@ export const pieces: Piece[] = [
 			'It might not be obvious but this shoot was done downtown Chicago when it was 20°F outside. What’s also missing is the puffer I’d throw on between every shot, and the onlookers strolling along the riverwalk trying to mind their business but staring nonetheless.',
 		media: {
 			type: 'magazine',
-			cover: '/gallery/adam-2/cover.webp',
-			// No wall cover yet (the marie claire logo in adam2/piece_cover.png is the wrong one), so
-			// its frame shows a plain white picture. Add `wall: '/gallery/adam-2/wall.webp'` with the new one.
+			cover: '/gallery/adam-2/cover.webp', // magazine_cover: the InStyle Greece logo on white
+			coverTitle: false,
+			wall: '/gallery/adam-2/wall.webp',
 			// Two-page scans split into pages: diesel, chair, river, bench.
 			pages: magazinePages('adam-2', [
 				['01-diesel-left', 'Opening page: a sculpted purple metallic strapless dress against red, with the headline “Μια δόση γκλαμουρ”'],

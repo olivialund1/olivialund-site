@@ -20,6 +20,7 @@ import sharp from 'sharp';
 const PAGE_HEIGHT = 1600; // px; pages show at most about screen height, at up to 2x
 const QUALITY = 82;
 const WALL_SIZE = 1024; // px on the long side, like the other wall covers
+const PAGE_ASPECT = 0.77; // the magazine's page width / height (MagazineBook's ASPECT)
 
 const MAGAZINES = [
 	{
@@ -44,8 +45,8 @@ const MAGAZINES = [
 		folder: 'adam2',
 		// Olivia's order (print order is diesel, river, chair, bench).
 		spreads: ['diesel', 'chair', 'river', 'bench'],
-		cover: { from: 'diesel', half: 'right' },
-		// wall: 'piece_cover', // the current file is the wrong logo; restore once it's replaced
+		cover: { from: 'magazine_cover', logo: true },
+		wall: 'piece_cover',
 	},
 	{
 		id: 'mc-2',
@@ -122,7 +123,24 @@ for (const m of MAGAZINES) {
 	for (const j of jobs) {
 		await write(await load(find(src, j.name), j.half), join(outDir, `${String(j.n).padStart(2, '0')}-${j.tag}.webp`));
 	}
-	await write(await load(find(src, m.cover.from), m.cover.half), join(outDir, 'cover.webp'));
+	if (m.cover.logo) {
+		// A logo, not a page: centred on a white page of the magazine's proportions, so the cover's
+		// object-fit: cover doesn't crop it.
+		const h = PAGE_HEIGHT;
+		const w = Math.round(h * PAGE_ASPECT);
+		const logo = await sharp(find(src, m.cover.from))
+			.flatten({ background: '#ffffff' })
+			.resize({ width: Math.round(w * 0.8), height: Math.round(h * 0.8), fit: 'inside' })
+			.toBuffer();
+		const out = join(outDir, 'cover.webp');
+		await sharp({ create: { width: w, height: h, channels: 3, background: '#ffffff' } })
+			.composite([{ input: logo, gravity: 'center' }])
+			.webp({ quality: QUALITY })
+			.toFile(out);
+		console.log(`  ${out}  ${w}x${h}  ${Math.round(statSync(out).size / 1024)} KB`);
+	} else {
+		await write(await load(find(src, m.cover.from), m.cover.half), join(outDir, 'cover.webp'));
+	}
 	if (m.wall) {
 		const out = join(outDir, 'wall.webp');
 		await sharp(find(src, m.wall))
