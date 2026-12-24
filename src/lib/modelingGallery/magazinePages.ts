@@ -96,7 +96,9 @@ export async function buildPhotoPages(piece: Piece, revokers: (() => void)[]): P
 		return { el, label: String(i + 1) };
 	});
 
-	return [{ el: cover.el, label: 'Cover' }, ...withBackCover(interior, page('mg-cover mg-photo-back', true).el, 'mg-paper')];
+	const back = page('mg-cover mg-photo-back', true);
+	back.inner.append(make('p', 'mg-colophon', [piece.title, piece.date].filter(Boolean).join(' · ')));
+	return [{ el: cover.el, label: 'Cover' }, ...withBackCover(interior, back.el, 'mg-paper')];
 }
 
 /** Essay magazine: flat-color cover with the title, then text pages as authored. */

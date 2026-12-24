@@ -80,13 +80,20 @@
 			showCover: true,
 			usePortrait: !spread,
 			startPage: start,
-			maxShadowOpacity: 0.45,
+			maxShadowOpacity: 0.3,
 			flippingTime: 800,
 			mobileScrollSupport: true,
 		});
 		flip.loadFromHTML(pages.map((p) => p.el.cloneNode(true)));
 		flip.on('flip', (e) => (index = e.data));
 		index = flip.getCurrentPageIndex();
+	}
+
+	function onPagerClick(e) {
+		if (!usePager || loading) return;
+		const r = e.currentTarget.getBoundingClientRect();
+		if (e.clientX < r.left + r.width / 2) prev();
+		else next();
 	}
 
 	function next() {
@@ -169,30 +176,34 @@
 	</header>
 
 	<div class="stage" bind:this={stageEl} data-backdrop>
+		<!-- No buttons: page-flip turns on a click or drag at the page corners, the arrow keys turn
+		     pages, and the crossfade pager turns on a click on either half of the book. -->
 		<div
 			class="book"
+			class:spread
+			class:pager={usePager && !loading}
 			bind:this={bookEl}
 			style="width: {spread ? pageW * 2 : pageW}px; height: {pageH}px; --mg-unit: {pageH / 100}px; --mg-font: {fontPx}px;"
+			on:click={onPagerClick}
+			role="presentation"
 		>
 			{#if loading}
-				<p class="loading">Opening…</p>
+				<p class="loading">Opening</p>
 			{:else if usePager}
 				{#key index}
-					<div class="spread" in:fade={{ duration: 180 }} out:fade={{ duration: 180 }}>
+					<div class="spread-pages" in:fade={{ duration: 180 }} out:fade={{ duration: 180 }}>
 						{#each views[index] ?? [] as i (i)}
 							<div class="slot" style="width: {pageW}px; height: {pageH}px;" use:mountPage={i}></div>
 						{/each}
 					</div>
 				{/key}
 			{/if}
+			{#if spread && !loading && visible.length === 2}<span class="spine" aria-hidden="true"></span>{/if}
 		</div>
 	</div>
 
-	<nav class="controls" aria-label="Pages" data-backdrop>
-		<button on:click={prev} disabled={loading || index <= 0} aria-label="Previous page">&lsaquo;</button>
-		<span class="status" aria-live="polite">{loading ? '' : status}</span>
-		<button on:click={next} disabled={loading || index >= last} aria-label="Next page">&rsaquo;</button>
-	</nav>
+	<p class="sr-only" aria-live="polite">{loading ? '' : `Page ${status}`}</p>
+	<p class="sr-only">Use the left and right arrow keys to turn the pages.</p>
 </div>
 
 <style>
@@ -200,24 +211,37 @@
 		position: absolute;
 		inset: 0;
 		display: grid;
-		grid-template-rows: auto minmax(0, 1fr) auto;
-		padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
-			max(0.5rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+		grid-template-rows: auto minmax(0, 1fr);
+		padding: max(1rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+			max(1.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
 		box-sizing: border-box;
 		color: var(--text-primary);
+		font-family: var(--font-body);
 	}
+	/* Like the wall plaque: the title in the site's face, the rest in its mono, all capitals. */
 	.bar {
-		padding: 0 3rem 0.6rem 0.25rem;
-		line-height: 1.3;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: center;
+		gap: 0.25rem 0.9rem;
+		padding: 0.15rem 3.25rem 1.1rem;
+		text-align: center;
+		text-transform: uppercase;
 	}
 	.bar h2 {
 		margin: 0;
-		font-size: 1.2rem;
+		font-family: var(--font-heading);
+		font-size: 0.95rem;
+		font-weight: var(--heading-weight);
+		letter-spacing: 0.04em;
 	}
 	.bar p {
-		margin: 0.1rem 0 0;
-		font-size: 0.9rem;
-		opacity: 0.5;
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: var(--label-size);
+		letter-spacing: var(--label-tracking);
+		color: var(--text-secondary);
 	}
 	.stage {
 		position: relative;
@@ -230,59 +254,61 @@
 		position: relative;
 		flex: none;
 	}
+	/* A soft shadow on the floor under the book, wider than the pages, instead of a hard drop. */
+	.book::before {
+		content: '';
+		position: absolute;
+		left: 4%;
+		right: 4%;
+		bottom: -3.5%;
+		height: 9%;
+		background: radial-gradient(closest-side, rgba(0, 0, 0, 0.45), transparent);
+		filter: blur(6px);
+		pointer-events: none;
+	}
+	.book.pager {
+		cursor: pointer;
+	}
+	/* The fold: a little shade either side of the spine on two-page spreads. */
+	.spine {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 50%;
+		width: 12%;
+		transform: translateX(-50%);
+		background: linear-gradient(
+			to right,
+			transparent,
+			rgba(0, 0, 0, 0.07) 38%,
+			rgba(0, 0, 0, 0.16) 50%,
+			rgba(0, 0, 0, 0.07) 62%,
+			transparent
+		);
+		mix-blend-mode: multiply;
+		pointer-events: none;
+		z-index: 5;
+	}
 	.loading {
 		position: absolute;
 		inset: 0;
 		display: grid;
 		place-items: center;
 		margin: 0;
-		opacity: 0.6;
+		font-family: var(--font-mono);
+		font-size: var(--label-size);
+		letter-spacing: var(--label-tracking);
+		text-transform: uppercase;
+		color: var(--text-secondary);
 	}
-	.spread {
+	.spread-pages {
 		position: absolute;
 		inset: 0;
 		display: flex;
 		justify-content: center;
-		box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
 	}
 	.slot {
 		flex: none;
-	}
-	.controls {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 1.25rem;
-		padding-top: 0.5rem;
-	}
-	.controls button {
-		width: 2.75rem;
-		height: 2.75rem;
-		border: none;
-		border-radius: 50%;
-		background: none;
-		color: var(--text-primary);
-		font: inherit;
-		font-size: 2rem;
-		line-height: 1;
-		cursor: pointer;
-	}
-	.controls button:disabled {
-		opacity: 0.25;
-		cursor: default;
-	}
-	.controls button:not(:disabled):hover {
-		background: rgba(255, 255, 255, 0.08);
-	}
-	.controls button:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-	.status {
-		min-width: 6em;
-		text-align: center;
-		font-size: 0.95rem;
-		opacity: 0.7;
 	}
 
 	/* Pages are plain DOM handed to page-flip, so their styles are global under .magazine. */
@@ -320,7 +346,9 @@
 		right: 0;
 		bottom: 3.5%;
 		left: 0;
-		font-size: calc(var(--mg-unit) * 1.8);
+		font-family: var(--font-mono);
+		font-size: calc(var(--mg-unit) * 1.5);
+		letter-spacing: 0.08em;
 		text-align: center;
 		opacity: 0.55;
 	}
@@ -374,15 +402,37 @@
 		background: linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent);
 	}
 	.magazine :global(.mg-cover-title h3) {
-		margin: 0 0 0.3em;
+		margin: 0 0 0.45em;
 		color: inherit;
-		font-size: calc(var(--mg-unit) * 6);
-		line-height: 1.05;
+		font-family: var(--font-heading);
+		font-size: calc(var(--mg-unit) * 5.6);
+		font-weight: var(--heading-weight);
+		line-height: 1;
+		letter-spacing: -0.01em;
+		text-transform: uppercase;
 	}
 	.magazine :global(.mg-cover-title p) {
 		margin: 0;
-		font-size: calc(var(--mg-unit) * 2.3);
+		font-family: var(--font-mono);
+		font-size: calc(var(--mg-unit) * 1.7);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
 		opacity: 0.8;
+	}
+	/* The back of a photo magazine: plain paper and a small colophon. */
+	.magazine :global(.mg-photo-back) {
+		justify-content: flex-end;
+		align-items: center;
+		background: var(--paper);
+		color: var(--ink);
+	}
+	.magazine :global(.mg-colophon) {
+		margin: 0 0 9%;
+		font-family: var(--font-mono);
+		font-size: calc(var(--mg-unit) * 1.5);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		opacity: 0.55;
 	}
 	.magazine :global(.mg-essay-cover) {
 		justify-content: center;
@@ -396,7 +446,8 @@
 	}
 	.magazine :global(.mg-head) {
 		margin-bottom: 1.6em;
-		font-size: 0.62em;
+		font-family: var(--font-mono);
+		font-size: 0.58em;
 		letter-spacing: 0.14em;
 		text-align: center;
 		text-transform: uppercase;
