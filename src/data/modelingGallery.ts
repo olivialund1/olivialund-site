@@ -136,20 +136,20 @@ const characterLetters = [
 	'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q',
 	'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
 	'aa', 'ab', 'ac', 'ad', 'ae', 'af', 'ag', 'ah',
-	'ba', 'bb', 'bc', 'bd', 'be', // not in the sheet yet: shown by letter, price unknown
+	'ba', 'bb', 'bc', 'bd', 'be',
 ];
-// Name, brand and price per look, from projects/model-gallery/cyc/cyc_keys - Sheet1.csv.
+// Name, brand and price per look, from projects/model-gallery/cyc/cyc_keys.xlsx.
 // `i` isn't in the sheet (she's excluded). A null price shows as unknown.
 const characterStats: Record<string, [name: string, brand: string, price: number | null]> = {
 	a: ['Mule', 'AVAVAV', null],
 	aa: ['Peony', 'AVAVAV', 400],
 	ab: ['Amazing', 'AVAVAV', 260],
-	ac: ['Mini Bby', 'AVAVAV', 200],
+	ac: ['Mini', 'AVAVAV', 200],
 	ad: ['Barbara', 'AVAVAV', 895],
 	ae: ['Attica', 'Our Legacy', 405],
 	af: ['Pearl', 'Our Legacy', 383],
 	ag: ['Navy', 'Our Legacy', 415],
-	ah: ['Super Slim', 'Our Legacy', 266],
+	ah: ['Legacy', 'Our Legacy', 266],
 	b: ['Postre', 'Paloma Wool', 115],
 	c: ['Vito', 'Paloma Wool', 161],
 	d: ['Folch', 'Paloma Wool', 190],
@@ -164,16 +164,22 @@ const characterStats: Record<string, [name: string, brand: string, price: number
 	n: ['Max', 'Paloma Wool', 108],
 	o: ['Yausi', 'Paloma Wool', 218],
 	p: ['Tubey', 'AVAVAV', 490],
-	q: ['Big Bby', 'AVAVAV', 600],
+	q: ['Baby', 'AVAVAV', 600],
 	r: ['Pinstripe', 'AVAVAV', 450],
 	s: ['Dusk', 'AVAVAV', 460],
 	t: ['Gold Digger', 'AVAVAV', 375],
 	u: ['Filthy', 'AVAVAV', 200],
-	v: ['Black Money', 'AVAVAV', 215],
+	v: ['Black', 'AVAVAV', 215],
 	w: ['Martha', 'AVAVAV', 330],
 	x: ['Stone', 'AVAVAV', 315],
 	y: ['Ebony', 'AVAVAV', 375],
-	z: ['Pink Money', 'AVAVAV', 215],
+	z: ['Pink', 'AVAVAV', 215],
+	// Over the bar's 1000 maximum: the bar fills, the number shows the real price.
+	ba: ['Chiffon', 'Paula Canovas Del Vas', 1075],
+	bb: ['Castana', 'Paula Canovas Del Vas', 695],
+	bc: ['Nero', 'Blumarine', 1340],
+	bd: ['Jasmine', 'Blumarine', 555],
+	be: ['Rose', 'Blumarine', 1545],
 };
 
 const characters: Character[] = characterLetters.map((letters) => {

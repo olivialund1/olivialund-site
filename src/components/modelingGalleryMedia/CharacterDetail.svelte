@@ -289,7 +289,11 @@
 							</span>
 							<span class="stat-value" aria-hidden="true" use:countUp={current.price}></span>
 							<span class="sr-only">
-								Price: {current.price == null ? 'unknown' : `${current.price} out of ${S.priceMax}`}
+								Price: {current.price == null
+									? 'unknown'
+									: current.price > S.priceMax
+										? `${current.price}, over the ${S.priceMax} maximum`
+										: `${current.price} out of ${S.priceMax}`}
 							</span>
 						</div>
 					{/if}
