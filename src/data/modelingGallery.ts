@@ -136,6 +136,7 @@ const characterLetters = [
 	'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q',
 	'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
 	'aa', 'ab', 'ac', 'ad', 'ae', 'af', 'ag', 'ah',
+	'ba', 'bb', 'bc', 'bd', 'be', // not in the sheet yet: shown by letter, price unknown
 ];
 // Name, brand and price per look, from projects/model-gallery/cyc/cyc_keys - Sheet1.csv.
 // `i` isn't in the sheet (she's excluded). A null price shows as unknown.
@@ -229,7 +230,7 @@ export const pieces: Piece[] = [
 		media: {
 			type: 'character-select',
 			cover: '/gallery/characters/cover.webp',
-			columns: 11, // landscape; phones get the transpose (3 wide, scrolling)
+			columns: 13, // landscape (38 looks, one empty cell); phones get the transpose (3 wide, scrolling)
 			rows: 3,
 			backFinish: 'iridescent',
 			detailView: true,
