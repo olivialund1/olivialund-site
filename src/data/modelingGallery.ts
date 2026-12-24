@@ -311,7 +311,7 @@ export const pieces: Piece[] = [
 	{
 		id: 'adam-2',
 		slot: 6,
-		title: 'A Dose of Glamour', // the story's headline, “Μια δόση γκλαμουρ”
+		title: 'Dose of Glamour', // from the story's headline, “Μια δόση γκλαμουρ”
 		date: 'November 2024',
 		credits: credits(['Photographer', 'Adam Mayer'], ['Styling', 'Adam Mayer & Alisa Radoi'], ['Magazine', 'InStyle Greece']),
 		labelShort: 'It might not be obvious but this shoot was done downtown Chicago when it was 20°F outside.',
