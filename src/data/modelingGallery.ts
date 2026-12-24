@@ -356,9 +356,9 @@ export const pieces: Piece[] = [
 		title: 'Time Pass By',
 		date: 'July 2023',
 		credits: credits(['Photographer', 'Carlos Ruizc'], ['Styling', 'Sergio Valenzuela'], ['Magazine', 'Marie Claire Mexico']),
-		labelShort: 'June 2023 I went to go ‘on stay’ in Mexico City, which is something a model often does to build experience and develop her portfolio.',
+		labelShort: 'June 2023 I went to ‘on stay’ in Mexico City, which is something a model often does to build experience and develop her portfolio.',
 		labelBody:
-			'June 2023 I went to go ‘on stay’ in Mexico City, which is something a model often does to build experience and develop her portfolio. It was also my first time leaving the country. Probably one of the hardest but best things I’ve ever done. My first week I booked a runway show, in exchange landing this editorial.',
+			'June 2023 I went to ‘on stay’ in Mexico City, which is something a model often does to build experience and develop her portfolio. It was also my first time leaving the country. Probably one of the hardest but best things I’ve ever done. My first week I booked a runway show, in exchange landing this editorial.',
 		media: {
 			type: 'magazine',
 			cover: '/gallery/mc-2/cover.webp', // magazine_cover: the masthead page
