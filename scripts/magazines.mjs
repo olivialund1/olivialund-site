@@ -47,6 +47,14 @@ const MAGAZINES = [
 		cover: { from: 'diesel', half: 'right' },
 		// wall: 'piece_cover', // the current file is the wrong logo; restore once it's replaced
 	},
+	{
+		id: 'mc-2',
+		folder: 'mc2',
+		// Two-page scans, in the order given: face, bw, wind, boob.
+		spreads: ['face', 'bw', 'wind', 'boob'],
+		cover: { from: 'magazine_cover' },
+		wall: 'piece_cover',
+	},
 ];
 
 const [root] = process.argv.slice(2);

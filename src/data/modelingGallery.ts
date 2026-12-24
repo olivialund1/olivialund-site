@@ -349,16 +349,28 @@ export const pieces: Piece[] = [
 		},
 	},
 	{
-		id: 'essay-3',
+		id: 'mc-2',
 		slot: 8,
-		title: 'Placeholder Essay Three',
-		date: '2023',
-		labelShort: 'A third essay. Placeholder line.',
-		labelBody: labelBody(9),
+		title: 'Time Pass By', // working title, from the story's opener
+		date: 'July 2023',
+		credits: credits(['Photographer', 'Carlos Ruizc'], ['Styling', 'Sergio Valenzuela'], ['Magazine', 'Marie Claire Mexico']),
+		labelShort: 'Label text to come.',
 		media: {
-			type: 'text-magazine',
-			color: '#C9A13B',
-			pages: essayPages(3),
+			type: 'magazine',
+			cover: '/gallery/mc-2/cover.webp', // magazine_cover: the masthead page
+			coverTitle: false,
+			wall: '/gallery/mc-2/wall.webp',
+			// Two-page scans split into pages, in the order given: face, bw, wind, boob.
+			pages: magazinePages('mc-2', [
+				['01-face-left', 'Arms folded over the head, a gold chain bracelet on the wrist, in a white top'],
+				['02-face-right', 'An oversized pale blue jacket held across the chest, over a satin skirt'],
+				['03-bw-left', 'Opening page: a black backless dress and long black gloves, with the headline “Time Pass By”'],
+				['04-bw-right', 'Seated in a pale blue satin dress, long hair loose, a watch on the wrist'],
+				['05-wind-left', 'Close portrait with long red hair across the shoulders, watches stacked on the wrist'],
+				['06-wind-right', 'Black and white: a patterned suit in profile against a white backdrop'],
+				['07-boob-left', 'The pale blue jacket held across the chest, a watch on the wrist'],
+				['08-boob-right', 'Looking back over the shoulder in black, two watches on the arm'],
+			]),
 		},
 	},
 	{
