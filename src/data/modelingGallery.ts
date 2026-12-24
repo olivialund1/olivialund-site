@@ -270,28 +270,18 @@ export const pieces: Piece[] = [
 		},
 	},
 	{
-		id: 'adam-2',
+		id: 'piece-5',
 		slot: 3,
-		title: 'A Dose of Glamour', // the story's headline, “Μια δόση γκλαμουρ”
-		date: 'November 2024',
-		credits: credits(['Photographer', 'Adam Mayer'], ['Styling', 'Adam Mayer & Alisa Radoi'], ['Magazine', 'InStyle Greece']),
-		labelShort: 'Label text to come.',
+		title: 'Placeholder Title Five',
+		date: '2022',
+		location: 'Placeholder Street',
+		credits: credits(['Photographer', 'Placeholder Name']),
+		labelShort: 'A street-cast shoot. Placeholder line.',
+		labelBody: labelBody(7),
 		media: {
 			type: 'magazine',
-			cover: '/gallery/adam-2/cover.webp',
-			// No wall cover yet (the marie claire logo in adam2/piece_cover.png is the wrong one), so
-			// its frame shows a plain white picture. Add `wall: '/gallery/adam-2/wall.webp'` with the new one.
-			// Two-page scans split into pages, in print order (pp. 96–103).
-			pages: magazinePages('adam-2', [
-				['01-diesel-left', 'Opening page: a sculpted purple metallic strapless dress against red, with the headline “Μια δόση γκλαμουρ”'],
-				['02-diesel-right', 'Close-up: blue cat-eye sunglasses and a white knit top with a Diesel logo, against red'],
-				['03-river-left', 'A pink satin corset dress and black choker against a concrete wall'],
-				['04-river-right', 'A red dress and red tights, one arm raised, under a steel bridge'],
-				['05-chair-left', 'A black velvet tuxedo jacket with white lapels and white tights, seated on a white chair'],
-				['06-chair-right', 'A cropped black top with a jewelled collar, black trousers and a quilted bag, by a river railing'],
-				['07-bench-left', 'A pink tweed jacket and skirt over a black bra top, seated on a bench'],
-				['08-bench-right', 'A black strapless dress with pink feather sleeves and a sheer train, with patterned tights'],
-			]),
+			cover: 'placeholder:7:cover:4x5',
+			pages: photoPages(7, ['4x5', '4x5', '2x3', '3x2', '4x5']),
 		},
 	},
 	{
@@ -319,18 +309,30 @@ export const pieces: Piece[] = [
 		},
 	},
 	{
-		id: 'piece-5',
+		id: 'adam-2',
 		slot: 6,
-		title: 'Placeholder Title Five',
-		date: '2022',
-		location: 'Placeholder Street',
-		credits: credits(['Photographer', 'Placeholder Name']),
-		labelShort: 'A street-cast shoot. Placeholder line.',
-		labelBody: labelBody(7),
+		title: 'A Dose of Glamour', // the story's headline, “Μια δόση γκλαμουρ”
+		date: 'November 2024',
+		credits: credits(['Photographer', 'Adam Mayer'], ['Styling', 'Adam Mayer & Alisa Radoi'], ['Magazine', 'InStyle Greece']),
+		labelShort: 'It might not be obvious but this shoot was done downtown Chicago when it was 20°F outside.',
+		labelBody:
+			'It might not be obvious but this shoot was done downtown Chicago when it was 20°F outside. What’s also missing is the puffer I’d throw on between every shot, and the onlookers strolling along the riverwalk trying to mind their business but staring nonetheless.',
 		media: {
 			type: 'magazine',
-			cover: 'placeholder:7:cover:4x5',
-			pages: photoPages(7, ['4x5', '4x5', '2x3', '3x2', '4x5']),
+			cover: '/gallery/adam-2/cover.webp',
+			// No wall cover yet (the marie claire logo in adam2/piece_cover.png is the wrong one), so
+			// its frame shows a plain white picture. Add `wall: '/gallery/adam-2/wall.webp'` with the new one.
+			// Two-page scans split into pages: diesel, chair, river, bench.
+			pages: magazinePages('adam-2', [
+				['01-diesel-left', 'Opening page: a sculpted purple metallic strapless dress against red, with the headline “Μια δόση γκλαμουρ”'],
+				['02-diesel-right', 'Close-up: blue cat-eye sunglasses and a white knit top with a Diesel logo, against red'],
+				['03-chair-left', 'A black velvet tuxedo jacket with white lapels and white tights, seated on a white chair'],
+				['04-chair-right', 'A cropped black top with a jewelled collar, black trousers and a quilted bag, by a river railing'],
+				['05-river-left', 'A pink satin corset dress and black choker against a concrete wall'],
+				['06-river-right', 'A red dress and red tights, one arm raised, under a steel bridge'],
+				['07-bench-left', 'A pink tweed jacket and skirt over a black bra top, seated on a bench'],
+				['08-bench-right', 'A black strapless dress with pink feather sleeves and a sheer train, with patterned tights'],
+			]),
 		},
 	},
 	{

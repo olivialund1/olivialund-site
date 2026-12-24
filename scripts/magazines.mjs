@@ -42,8 +42,8 @@ const MAGAZINES = [
 	{
 		id: 'adam-2',
 		folder: 'adam2',
-		// Print order, by the folios: 96–97, 98–99, 100–101, 102–103.
-		spreads: ['diesel', 'river', 'chair', 'bench'],
+		// Olivia's order (print order is diesel, river, chair, bench).
+		spreads: ['diesel', 'chair', 'river', 'bench'],
 		cover: { from: 'diesel', half: 'right' },
 		// wall: 'piece_cover', // the current file is the wrong logo; restore once it's replaced
 	},
