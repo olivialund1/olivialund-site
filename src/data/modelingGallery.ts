@@ -214,9 +214,9 @@ export const pieces: Piece[] = [
 		title: 'Modern Renaissance',
 		date: 'February 2021',
 		credits: credits(['Photographer', 'Adam Mayer'], ['Makeup & hair', 'Celena San Juan'], ['Magazine', 'Marie Claire Ukraine']),
-		labelShort: 'This is the first editorial I ever booked, and remains one of my most cherished experiences from modeling.',
+		labelShort: 'This is the first editorial I booked, and remains a very special moment for me.',
 		labelBody:
-			'This is the first editorial I ever booked, and remains one of my most cherished experiences from modeling. I remember riding to Chicago with my dad (as I didn’t have my license yet) buzzing with excitement, but also nervous about how the shoot would go. Fortunately the team was nothing short of amazing and comforting, and the toughest challenge I faced was waiting for the photos to be released. These are the first photos I ever posted online, and until that point I had kept modeling a secret from most of my friends.',
+			'This is the first editorial I booked, and remains a very special moment for me. I remember riding to Chicago with my dad (as I didn’t have my license yet) buzzing with excitement, but also nervous about how the shoot would go. Fortunately the team was nothing short of amazing and comforting, and the toughest challenge I faced was waiting for the photos to be released. These are the first photos I ever posted online, and until that point I had kept modeling a secret from most of my friends.',
 		media: {
 			type: 'magazine',
 			cover: '/gallery/adam-1/cover.webp', // magazine_cover: the masthead page
