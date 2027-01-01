@@ -1,45 +1,14 @@
 ---
+import EntryList from '../../components/EntryList.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
-const pages = [{ title: '2027 Resolutions', href: '/personal/2027-resolutions' }];
+const entries = [{ title: '2027 Resolutions', date: '2027-01-01', href: '/personal/2027-resolutions' }];
 ---
 
 <BaseLayout title={`Personal — ${SITE_TITLE}`} description={SITE_DESCRIPTION}>
 	<main>
 		<h1>Personal</h1>
-		<ul>
-			{
-				pages.map((page) => (
-					<li>
-						<a href={page.href}>{page.title}</a>
-					</li>
-				))
-			}
-		</ul>
+		<EntryList entries={entries} />
 	</main>
 </BaseLayout>
-
-<style>
-	ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	/* Same list as the Links page: 44px tap targets on phones. */
-	a {
-		display: inline-block;
-		text-decoration: underline;
-		color: var(--text-primary);
-	}
-	@media (max-width: 720px) {
-		a {
-			display: inline-flex;
-			align-items: center;
-			min-height: 44px;
-		}
-	}
-	a:hover {
-		color: var(--accent);
-	}
-</style>
