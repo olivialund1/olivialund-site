@@ -1,0 +1,80 @@
+---
+// Numbered, dated list shared by the Projects and Personal pages.
+interface Props {
+	entries: { title: string; date: string; href: string }[];
+}
+
+const { entries } = Astro.props;
+
+// Numbers follow publication order (oldest = 01), so an entry keeps its
+// number forever; the list shows newest first.
+const rows = [...entries]
+	.sort((a, b) => a.date.localeCompare(b.date))
+	.map((entry, i) => ({ ...entry, num: String(i + 1).padStart(2, '0') }))
+	.reverse();
+
+// "2026-07-06" -> "Jul 06 2026" (the label style uppercases it). The dates are
+// calendar days, so format in UTC: local time would show the day before in the Americas.
+const formatDate = (iso: string) => {
+	const d = new Date(`${iso}T00:00:00Z`);
+	const month = d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+	return `${month} ${String(d.getUTCDate()).padStart(2, '0')} ${d.getUTCFullYear()}`;
+};
+---
+
+<ol class="rows">
+	{
+		rows.map((entry) => (
+			<li>
+				<span class="num label" aria-hidden="true">
+					{entry.num}
+				</span>
+				<a class="title" href={entry.href}>
+					{entry.title}
+				</a>
+				<span class="meta label">
+					<time datetime={entry.date}>{formatDate(entry.date)}</time>
+				</span>
+			</li>
+		))
+	}
+</ol>
+
+<style>
+	.rows {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	li {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: baseline;
+		column-gap: 1.25em;
+		padding: 0.15em 0;
+	}
+	.num {
+		color: var(--text-secondary);
+	}
+	.title {
+		text-decoration: underline;
+		color: var(--text-primary);
+	}
+	.title:hover {
+		color: var(--accent);
+	}
+	.meta {
+		color: var(--text-secondary);
+		white-space: nowrap;
+	}
+	/* Narrow screens: the date drops under the title, aligned with it. */
+	@media (max-width: 520px) {
+		li {
+			grid-template-columns: auto 1fr;
+			padding: 0.35em 0;
+		}
+		.meta {
+			grid-column: 2;
+		}
+	}
+</style>
