@@ -20,8 +20,10 @@ const { showThemeToggle = true } = Astro.props;
 		<div class="internal-links label">
 			<HeaderLink href="/">Home</HeaderLink>
 			<HeaderLink href="/projects">Projects</HeaderLink>
+			<HeaderLink href="/personal">Personal</HeaderLink>
 			<HeaderLink href="/links">Links</HeaderLink>
 			{showThemeToggle && <ThemeToggle />}
+			<slot />
 		</div>
 	</nav>
 </header>
