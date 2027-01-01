@@ -52,6 +52,10 @@ const ordered = [...pieces].sort((a, b) => a.slot - b.slot);
 		height: 100%;
 		overscroll-behavior: none;
 	}
+	/* The room fills the window and never scrolls. */
+	html {
+		scrollbar-gutter: auto;
+	}
 	body {
 		display: flex;
 		flex-direction: column;

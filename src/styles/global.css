@@ -114,6 +114,20 @@
 		0 16px 32px rgba(var(--gray), 33%);
 }
 
+/* Moving between pages: the header stays put and the content cross-fades.
+ * The reserved scrollbar space stops short and long pages from sitting a few pixels apart. */
+html {
+	scrollbar-gutter: stable;
+}
+@media (prefers-reduced-motion: no-preference) {
+	@view-transition {
+		navigation: auto;
+	}
+	body > header {
+		view-transition-name: site-header;
+	}
+}
+
 /* A short colour fade only while the toggle is switching themes. */
 @media (prefers-reduced-motion: no-preference) {
 	html.theme-transition,
