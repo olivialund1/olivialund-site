@@ -23,7 +23,9 @@ const { title, description, image, theme, footer = true } = Astro.props;
 		<slot name="head" />
 	</head>
 	<body>
-		<Header showThemeToggle={!theme} />
+		<Header showThemeToggle={!theme}>
+			<slot name="header-end" />
+		</Header>
 		<slot />
 		{footer && <Footer />}
 	</body>
