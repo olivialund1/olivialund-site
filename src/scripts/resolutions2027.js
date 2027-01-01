@@ -212,8 +212,8 @@ function half(id,mode){
   const nt=dark();
   const c=$(id),W=c.clientWidth,Hh=c.clientHeight;if(!W||!Hh)return;const q=Math.min(2,devicePixelRatio||1);c.width=W*q;c.height=Hh*q;const x=c.getContext('2d');if(!x)return;x.scale(q,q);
   const R=Math.max(W,Hh),blob=(a,b,r,col)=>{const g=x.createRadialGradient(a*W,b*Hh,0,a*W,b*Hh,r*R);g.addColorStop(0,col);g.addColorStop(1,col+'00');x.fillStyle=g;x.fillRect(0,0,W,Hh)};
-  x.fillStyle=nt?(mode?'#07122e':'#150a3c'):mode?'#12b3bd':'#f6b6d6';x.fillRect(0,0,W,Hh);
-  if(nt)(mode?[[.1,.9,.5,'#7a0a5c'],[.55,.35,.3,'#5b0f7a'],[.85,1,.45,'#0b2f9a']]:[[.3,1,.5,'#a3244a'],[1,0,.5,'#4a1ba8'],[.66,.5,.38,'#a3007a'],[.5,.95,.25,'#c2571a']]).forEach(a=>blob(...a));
+  x.fillStyle=nt?'#0a0a0a':mode?'#12b3bd':'#f6b6d6';x.fillRect(0,0,W,Hh);
+  if(nt)(mode?[[.1,.9,.5,'#7a0a5c'],[.55,.35,.3,'#0a5c63'],[.85,1,.45,'#0b2f9a']]:[[.3,1,.5,'#a3244a'],[1,0,.45,'#12329c'],[.66,.5,.38,'#a3007a'],[.5,.95,.25,'#c2571a']]).forEach(a=>blob(...a));
   else (mode?[[.1,.9,.5,'#ff3d9a'],[.55,.35,.3,'#ff3d9a'],[1,.1,.35,'#ffb3c8'],[.85,1,.4,'#0a5cff']]:[[0,0,.5,'#f5efd2'],[.3,1,.5,'#ff8a3c'],[1,0,.5,'#c79bff'],[.66,.5,.36,'#ff0a8c'],[.5,.9,.25,'#ffe14d']]).forEach(a=>blob(...a));
   const sm=W<640,cx=W*(sm?.62:.7),cy=Hh*(sm?.45:.6),S=sm?210:Math.min(W*.28,Hh*.6),st=sm?5.5:7;
   const cl=(v,a,b)=>Math.min(1,Math.max(0,(v-a)/(b-a)));
@@ -227,7 +227,7 @@ function half(id,mode){
   const ca=Math.cos(.5),sa=Math.sin(.5);
   const dots=(col,fn)=>{x.fillStyle=col;x.beginPath();for(let i=-R;i<R*1.3;i+=st)for(let j=-R;j<R*1.3;j+=st){const a=i*ca-j*sa+W/2-R*.05,b=i*sa+j*ca+Hh/2;if(a<-st||b<-st||a>W+st||b>Hh+st)continue;const r=fn(a,b)*st*.66;if(r>.5){x.moveTo(a+r,b);x.arc(a,b,r,0,7)}}x.fill()};
   dots(nt?(mode?'#14b8c4':'#ff5fb4'):mode?'#120b4f':'#1c1aa8',F);
-  if(!mode){dots(nt?'#150a3c':'#f5efd2',(a,b)=>{const d=Math.hypot(a-cx,b-cy)/S;return d<.3?.75*cl(Math.sin(a/9)*Math.cos(b/8),.55,1):0})}
+  if(!mode){dots(nt?'#0a0a0a':'#f5efd2',(a,b)=>{const d=Math.hypot(a-cx,b-cy)/S;return d<.3?.75*cl(Math.sin(a/9)*Math.cos(b/8),.55,1):0})}
   const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#fff0');g.addColorStop(.8,nt?'#fff7':'#fffc');g.addColorStop(1,nt?'#fffa':'#fff');x.fillStyle=g;
   for(const[y,t]of mode?[[.2,5]]:[[.46,7],[.1,26]]){x.globalAlpha=t>20?.3:.85;x.beginPath();x.moveTo(0,y*Hh);x.lineTo(W,y*Hh-t);x.lineTo(W,y*Hh+t);x.fill()}
 }
@@ -286,7 +286,7 @@ $('unlock').onsubmit=async e=>{e.preventDefault();const i=$('pw'),m=$('pwmsg');i
   const q=await fetch(API+'/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:i.value})}).catch(()=>null);
   i.value='';
   if(q&&q.ok){await load();return}
-  m.textContent=!q?'No connection':q.status===401?'Wrong password':q.status===429?'Too many tries. Wait a minute':q.status===503?'Password not set up yet':'Try again'};
+  m.textContent=!q?'No connection':q.status===401?'Wrong password':q.status===429?'Too many tries. Wait a minute':'Try again'};
 $('lock').onclick=async()=>{await fetch(API+'/session',{method:'DELETE'}).catch(()=>null);load()};
 $('paste').onsubmit=async e=>{e.preventDefault();const m=$('pasted');let o;try{o=JSON.parse($('log').value)}catch{m.textContent='That isn’t a copied log.';return}
   let n=0;for(const[p,d]of Object.entries(o||{})){try{await send(p,d);n++}catch{}}

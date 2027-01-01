@@ -23,26 +23,11 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <style is:global>
-	html[data-theme='light'] {
-		--bg: #f5efd2;
-		--black: 28, 18, 138;
-	}
-	html[data-theme='dark'] {
-		--bg: #150c3a;
-		--black: 245, 239, 210;
-	}
-	html[data-theme='dark'] {
-		--bg: #150c3a;
-		--black: 245, 239, 210;
-	}
-	/* Full width here, so the password sits in the top right corner. */
-	body > header .grid {
-		width: auto;
-		max-width: none;
-		padding: 4px var(--gutter);
-	}
+	/* The password box is placed against the header, outside the nav's flow,
+	 * so the menu sits exactly where it does on every other page. */
 	body > header {
 		position: relative;
+		z-index: 5;
 	}
 </style>
 <style>
@@ -53,7 +38,18 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 		gap: 8px;
 	}
 	.edit {
-		position: relative;
+		position: absolute;
+		top: 8px;
+		right: 20px;
+	}
+	/* No room beside the menu: hang the box from the header's right edge instead. */
+	@media (min-width: 641px) and (max-width: 1179px) {
+		.edit {
+			top: 100%;
+			right: 0;
+			padding: 8px;
+			background: var(--bg);
+		}
 	}
 	/* These two carry ids and share the page with the tracker's own styles. */
 	form[hidden],
@@ -85,12 +81,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 	/* Phones: the links wrap under the name, so pin this to the corner. */
 	@media (max-width: 640px) {
 		.edit {
-			position: absolute;
-			top: 8px;
 			right: var(--gutter);
 		}
 		input {
-			width: 100px;
+			width: 80px;
 		}
 	}
 	#pwmsg:not(:empty) {
