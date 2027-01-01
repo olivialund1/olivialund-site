@@ -4,11 +4,10 @@ import { SITE_TITLE } from '../../consts';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 ---
 
-<!-- Locked to light: the page brings its own palette. -->
+<!-- The page brings its own palette, with a light and a dark version that follow the site's toggle. -->
 <BaseLayout
 	title={`2027 Resolutions — ${SITE_TITLE}`}
 	description="A daily checklist and calendar for my 2027 resolutions."
-	theme="light"
 	footer={false}
 >
 	<!-- View only until the edit password is entered. The server checks it (netlify/functions/resolutions-session.ts). -->
@@ -27,6 +26,14 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 	html[data-theme='light'] {
 		--bg: #f5efd2;
 		--black: 28, 18, 138;
+	}
+	html[data-theme='dark'] {
+		--bg: #150c3a;
+		--black: 245, 239, 210;
+	}
+	html[data-theme='dark'] {
+		--bg: #150c3a;
+		--black: 245, 239, 210;
 	}
 	/* Full width here, so the password sits in the top right corner. */
 	body > header .grid {

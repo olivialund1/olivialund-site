@@ -197,20 +197,24 @@ function burst(x,y,n){for(let i=0;i<n;i++){const e=document.createElement('div')
  e.style.cssText=`left:${x}px;top:${y}px;--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r}px`;e.innerHTML=`<svg viewBox="-54 -54 108 108">${sak(['#1c128a','#ff7a1a','#1c128a','#e0007a'][i%4],5,i%2?'#b9ec10':'#f5efd2')}</svg>`;$('res').append(e);setTimeout(()=>e.remove(),1050)}}
 function vine(){
   const v=$('vine'),w=v.clientWidth,h=v.clientHeight;if(!w)return;v.setAttribute('viewBox',`0 0 ${w} ${h}`);
-  const G='#b9ec10',O='#bd8a35',L=w>900?w*.47:w*.5;let o='';
+  const G='#b9ec10',O='var(--ochre)',L=w>900?w*.47:w*.5;let o='';
   /* main stems run through the gutters, where the panels leave them visible */
   for(const[x,k]of[[10,1],[L,-1],[w-12,-1]]){let p=`M${x} -10`;for(let y=0;y<h;y+=260)p+=`C${x+34*k} ${y+80} ${x-34*k} ${y+170} ${x} ${y+250}`;o+=`<path d="${p}" fill="none" stroke="${G}" stroke-width="9"/><path d="${p}" fill="none" stroke="${O}" stroke-width="5"/>`;
-    for(let y=30,i=0;y<h;y+=118,i++){const s=[1.25,.6,.9,.45][i%4],dx=(i%2?16:-14)*k;o+=`<path transform="translate(${x} ${y+55}) rotate(${i%2?40:-130})" d="M0 0C14-16 34-18 52-4C34 8 14 10 0 0Z" fill="${O}" stroke="${G}" stroke-width="2.500"/><g transform="translate(${x+dx} ${y}) rotate(${i*31}) scale(${s})">${sak(G,3/s**.5,i%3===1?O:'#ff0a8c')}</g>`}}
+    for(let y=30,i=0;y<h;y+=118,i++){const s=[1.25,.6,.9,.45][i%4],dx=(i%2?16:-14)*k;o+=`<path transform="translate(${x} ${y+55}) rotate(${i%2?40:-130})" d="M0 0C14-16 34-18 52-4C34 8 14 10 0 0Z" fill="${O}" stroke="${G}" stroke-width="2.500"/><g transform="translate(${x+dx} ${y}) rotate(${i*31}) scale(${s})">${sak(G,3/s**.5,i%3===1?O:'var(--mag)')}</g>`}}
   for(let i=0;i<26;i++){const t=i/25;o+=`<circle cx="${w*t}" cy="${h-22-Math.sin(t*3.1)*26}" r="${3+4*Math.sin(t*9)**2}" fill="none" stroke="${G}" stroke-width="2"/>`}
   /* a bigger branch fills the gap under the calendar */
-  const yb=$('review').offsetTop+$('review').offsetParent.offsetTop-30;if(w>900)o+=`<path d="M${w-20} ${yb-40}C${w*.85} ${yb-60} ${w*.7} ${yb-250} ${w*.49} ${yb-120}" fill="none" stroke="${G}" stroke-width="10"/><path d="M${w-20} ${yb-40}C${w*.85} ${yb-60} ${w*.7} ${yb-250} ${w*.49} ${yb-120}" fill="none" stroke="${O}" stroke-width="5"/>`+[[.57,175,1.5,0],[.65,120,.8,1],[.72,190,2,0],[.81,110,1.1,1],[.88,150,1.5,0]].map(([a,b,c,d],i)=>`<g transform="translate(${w*a} ${yb-b}) rotate(${i*25}) scale(${c})">${sak(G,2.6,d?O:'#ff0a8c')}</g>`).join('');
+  const yb=$('review').offsetTop+$('review').offsetParent.offsetTop-30;if(w>900)o+=`<path d="M${w-20} ${yb-40}C${w*.85} ${yb-60} ${w*.7} ${yb-250} ${w*.49} ${yb-120}" fill="none" stroke="${G}" stroke-width="10"/><path d="M${w-20} ${yb-40}C${w*.85} ${yb-60} ${w*.7} ${yb-250} ${w*.49} ${yb-120}" fill="none" stroke="${O}" stroke-width="5"/>`+[[.57,175,1.5,0],[.65,120,.8,1],[.72,190,2,0],[.81,110,1.1,1],[.88,150,1.5,0]].map(([a,b,c,d],i)=>`<g transform="translate(${w*a} ${yb-b}) rotate(${i*25}) scale(${c})">${sak(G,2.6,d?O:'var(--mag)')}</g>`).join('');
   v.innerHTML=o;
 }
+const mq=matchMedia('(prefers-color-scheme: dark)');
+const dark=()=>{const c=getComputedStyle($('res')).colorScheme;return c.includes('dark')&&(!c.includes('light')||mq.matches)};
 function half(id,mode){
+  const nt=dark();
   const c=$(id),W=c.clientWidth,Hh=c.clientHeight;if(!W||!Hh)return;const q=Math.min(2,devicePixelRatio||1);c.width=W*q;c.height=Hh*q;const x=c.getContext('2d');if(!x)return;x.scale(q,q);
   const R=Math.max(W,Hh),blob=(a,b,r,col)=>{const g=x.createRadialGradient(a*W,b*Hh,0,a*W,b*Hh,r*R);g.addColorStop(0,col);g.addColorStop(1,col+'00');x.fillStyle=g;x.fillRect(0,0,W,Hh)};
-  x.fillStyle=mode?'#12b3bd':'#f6b6d6';x.fillRect(0,0,W,Hh);
-  (mode?[[.1,.9,.5,'#ff3d9a'],[.55,.35,.3,'#ff3d9a'],[1,.1,.35,'#ffb3c8'],[.85,1,.4,'#0a5cff']]:[[0,0,.5,'#f5efd2'],[.3,1,.5,'#ff8a3c'],[1,0,.5,'#c79bff'],[.66,.5,.36,'#ff0a8c'],[.5,.9,.25,'#ffe14d']]).forEach(a=>blob(...a));
+  x.fillStyle=nt?(mode?'#07122e':'#150a3c'):mode?'#12b3bd':'#f6b6d6';x.fillRect(0,0,W,Hh);
+  if(nt)(mode?[[.1,.9,.5,'#7a0a5c'],[.55,.35,.3,'#5b0f7a'],[.85,1,.45,'#0b2f9a']]:[[.3,1,.5,'#a3244a'],[1,0,.5,'#4a1ba8'],[.66,.5,.38,'#a3007a'],[.5,.95,.25,'#c2571a']]).forEach(a=>blob(...a));
+  else (mode?[[.1,.9,.5,'#ff3d9a'],[.55,.35,.3,'#ff3d9a'],[1,.1,.35,'#ffb3c8'],[.85,1,.4,'#0a5cff']]:[[0,0,.5,'#f5efd2'],[.3,1,.5,'#ff8a3c'],[1,0,.5,'#c79bff'],[.66,.5,.36,'#ff0a8c'],[.5,.9,.25,'#ffe14d']]).forEach(a=>blob(...a));
   const sm=W<640,cx=W*(sm?.62:.7),cy=Hh*(sm?.45:.6),S=sm?210:Math.min(W*.28,Hh*.6),st=sm?5.5:7;
   const cl=(v,a,b)=>Math.min(1,Math.max(0,(v-a)/(b-a)));
   /* darkness 0..1 of the picture at a point: a big five-petal flower, or warped leopard stripes */
@@ -222,13 +226,17 @@ function half(id,mode){
     return Math.min(1,.3+core*.8+(1-p)*.55+vein*.2*(1-r)+edge*.4)};
   const ca=Math.cos(.5),sa=Math.sin(.5);
   const dots=(col,fn)=>{x.fillStyle=col;x.beginPath();for(let i=-R;i<R*1.3;i+=st)for(let j=-R;j<R*1.3;j+=st){const a=i*ca-j*sa+W/2-R*.05,b=i*sa+j*ca+Hh/2;if(a<-st||b<-st||a>W+st||b>Hh+st)continue;const r=fn(a,b)*st*.66;if(r>.5){x.moveTo(a+r,b);x.arc(a,b,r,0,7)}}x.fill()};
-  dots(mode?'#120b4f':'#1c1aa8',F);
-  if(!mode){dots('#f5efd2',(a,b)=>{const d=Math.hypot(a-cx,b-cy)/S;return d<.3?.75*cl(Math.sin(a/9)*Math.cos(b/8),.55,1):0})}
-  const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#fff0');g.addColorStop(.8,'#fffc');g.addColorStop(1,'#fff');x.fillStyle=g;
+  dots(nt?(mode?'#14b8c4':'#ff5fb4'):mode?'#120b4f':'#1c1aa8',F);
+  if(!mode){dots(nt?'#150a3c':'#f5efd2',(a,b)=>{const d=Math.hypot(a-cx,b-cy)/S;return d<.3?.75*cl(Math.sin(a/9)*Math.cos(b/8),.55,1):0})}
+  const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#fff0');g.addColorStop(.8,nt?'#fff7':'#fffc');g.addColorStop(1,nt?'#fffa':'#fff');x.fillStyle=g;
   for(const[y,t]of mode?[[.2,5]]:[[.46,7],[.1,26]]){x.globalAlpha=t>20?.3:.85;x.beginPath();x.moveTo(0,y*Hh);x.lineTo(W,y*Hh-t);x.lineTo(W,y*Hh+t);x.fill()}
 }
 let pw='',rt,resized=false;const paint=()=>{if(resized){half('ht1',0);half('ht2',1);resized=false}vine()};
 const ro=new ResizeObserver(()=>{const k=innerWidth+'|'+$('vine').clientHeight;if(k===pw)return;if(pw.split('|')[0]!==String(innerWidth))resized=true;pw=k;clearTimeout(rt);rt=setTimeout(paint,80)});ro.observe(document.querySelector('.stage'));
+
+/* repaint the pictures when the theme changes */
+let was=dark();const flip=()=>{if(dark()!==was){was=!was;resized=true;paint()}};
+const to=new MutationObserver(flip);to.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});mq.addEventListener('change',flip);
 
 /* events */
 const go=s=>{sel=clamp(s);if(sel>now)sel=clamp(now);view=sel.slice(0,7);draw()};
