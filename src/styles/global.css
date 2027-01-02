@@ -24,6 +24,12 @@
 	font-display: swap;
 }
 @font-face {
+	font-family: 'Inter Tight';
+	src: url('/fonts/intertight/intertight-black.woff2') format('woff2');
+	font-weight: 800 900;
+	font-display: swap;
+}
+@font-face {
 	font-family: 'Geist Mono';
 	src: url('/fonts/geistmono/geistmono-regular.woff2') format('woff2');
 	font-weight: 400;
@@ -275,4 +281,32 @@ hr {
 	clip: rect(1px, 1px, 1px, 1px);
 	clip-path: inset(50%);
 	white-space: nowrap;
+}
+
+/* "Lock" on the private pages. Placed against the header, outside the nav's flow,
+ * so the menu sits exactly where it does on every other page. */
+body > header:has(.header-lock) {
+	position: relative;
+	z-index: 5;
+}
+.header-lock {
+	position: absolute;
+	top: 8px;
+	right: 20px;
+	min-height: 36px;
+	padding: 0 12px;
+	border: 1.5px solid var(--text-primary);
+	background: var(--text-primary);
+	color: var(--bg);
+	cursor: pointer;
+}
+.header-lock[hidden] {
+	display: none;
+}
+/* No room beside the menu: hang it from the header's corner. */
+@media (min-width: 481px) and (max-width: 919px) {
+	.header-lock {
+		top: 100%;
+		right: 0;
+	}
 }

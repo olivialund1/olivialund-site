@@ -1,30 +1,22 @@
 import { getDatabase } from '@netlify/database';
-import { isEditor, json } from '../lib/resolutions';
+import { json, resolutionsGate } from '../lib/gate';
 
 type Doc = Record<string, unknown>;
 
 const PATH = /^(days\/2027-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])|settings\/(plan|goals)|reviews\/2027-(0[1-9]|1[0-2]))$/;
 const MAX_BYTES = 40_000;
 
-/** What everyone else sees: the free-text notes stay private. */
-function publicView(path: string, data: Doc): Doc {
-	const { note: _note, where: _where, ...rest } = data;
-	return path.startsWith('settings/') ? data : rest;
-}
-
-// GET returns the whole log (public, minus notes). PUT saves one document and needs the edit session.
+// Private: nothing is returned without the session. GET returns the whole log, PUT saves one document.
 export default async (req: Request): Promise<Response> => {
-	const editor = isEditor(req);
+	if (!resolutionsGate.isOpen(req)) return json({ error: 'locked' }, 401);
 
 	if (req.method === 'GET') {
 		const { sql } = getDatabase();
 		const rows = (await sql`SELECT path, data FROM resolution_docs`) as { path: string; data: Doc }[];
-		const docs = Object.fromEntries(rows.map((r) => [r.path, editor ? r.data : publicView(r.path, r.data)]));
-		return json({ editor, docs });
+		return json({ docs: Object.fromEntries(rows.map((r) => [r.path, r.data])) });
 	}
 
 	if (req.method !== 'PUT') return new Response('Method Not Allowed', { status: 405 });
-	if (!editor) return json({ error: 'locked' }, 401);
 
 	const raw = await req.text();
 	if (raw.length > MAX_BYTES) return json({ error: 'too large' }, 413);

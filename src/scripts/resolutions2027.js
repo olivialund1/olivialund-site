@@ -26,7 +26,7 @@ function week(m){
 
 /* state: days, plan settings, goals and monthly reviews */
 const S={days:{},plan:{},goals:null,reviews:{}},set={attempt:0,lifts:'taper',clock:false};
-let ready=false,canEdit=false,now=iso(new Date()),err='',slow='',send=null;
+let revOn=false,ready=false,canEdit=false,now=iso(new Date()),err='',slow='',send=null;
 let sel=clamp(now),view=sel.slice(0,7),rev='';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const get=s=>S.days[s]||{};
@@ -162,7 +162,7 @@ function stats(){
 function review(){
   if(!rev)rev=dueMonth();
   const v=rev,name=fmt(v+'-01',{month:'long'}),op=canEdit&&ready&&revOpen(v),ch=op&&v!=='2027-12',st=starts(v),r=S.reviews[v]||{},day=x=>fmt(x,{month:'short',day:'numeric'});
-  $('rname').textContent=name+' review';$('pr').disabled=v==='2027-01';$('nr').disabled=v>=clamp(now).slice(0,7);
+  $('rname').textContent=name+' review';$('rtog').setAttribute('aria-expanded',revOn);$('rbody').hidden=$('pr').hidden=$('nr').hidden=!revOn;$('pr').disabled=v==='2027-01';$('nr').disabled=v>=clamp(now).slice(0,7);
   $('rwhen').textContent=r.done?`Reviewed ${day(r.done)}.`:now<last(v)?`Opens ${fmt(last(v),{weekday:'long',month:'long',day:'numeric'})}. Here is how it’s going so far.`:op?`Open until ${day(add(last(v),7))}. ${ch?`Keep, drop or add goals. Changes start ${day(st)}.`:'That’s the year.'}`:'Not reviewed.';
   $('rlist').innerHTML=monthStats(v).map(({g,done,need,unit})=>{
     const p=need?Math.round(done/need*100):0,isNew=g.from>last(v),gone=g.to&&g.to>=last(v)&&g.to<=add(last(v),7);
@@ -184,7 +184,7 @@ function note(){
   const v=dueMonth(),due=ready&&canEdit&&revOpen(v)&&!(S.reviews[v]||{}).done;
   const t=err||(ready?due?`It’s time for your ${fmt(v+'-01',{month:'long'})} goal review.`:'':slow||'Loading the log…');
   $('ntext').textContent=t;$('note').hidden=!t;$('ngo').hidden=!due||!!err;
-  const ed=ready&&canEdit;$('res').classList.toggle('viewing',ready&&!canEdit);$('set').hidden=ready&&!canEdit;
+  const ed=ready&&canEdit;$('set').hidden=ready&&!canEdit;
   for(const i of['quest','lift','att'])$(i).disabled=!ed;
   $('quest').checked=set.clock;$('lift').value=set.lifts;$('att').value=set.attempt;
 }
@@ -261,7 +261,8 @@ const mv=n=>{view='2027-'+P(Math.min(12,Math.max(1,+view.slice(5)+n)));draw()};
 $('pm').onclick=()=>mv(-1);$('nm').onclick=()=>mv(1);
 const rv=n=>{rev='2027-'+P(Math.min(12,Math.max(1,+rev.slice(5)+n)));draw()};
 $('pr').onclick=()=>rv(-1);$('nr').onclick=()=>rv(1);
-$('ngo').onclick=()=>{rev=dueMonth();draw();$('review').scrollIntoView({block:'start'})};
+$('rtog').onclick=()=>{revOn=!revOn;draw()};
+$('ngo').onclick=()=>{revOn=true;rev=dueMonth();draw();$('review').scrollIntoView({block:'start'})};
 $('gk').onchange=()=>{$('gtl').hidden=$('gk').value!=='weekly'};
 $('radd').onsubmit=e=>{e.preventDefault();const n=$('gn').value.trim();if(!n||!canEdit||!revOpen(rev))return;
   const g={id:'g'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),name:n,kind:$('gk').value,from:starts(rev)};if(g.kind==='weekly')g.times=+$('gt').value;
@@ -275,18 +276,19 @@ $('lift').onchange=e=>{set.lifts=e.target.value;save('settings/plan');draw()};
 $('att').onchange=e=>{set.attempt=+e.target.value;save('settings/plan');draw()};
 
 const API='/api/resolutions';
+// nothing is sent until the password is accepted: the page shows its cover and a password box
+function gate(){const c=$('res').classList;c.toggle('locked',!canEdit);c.toggle('waiting',!ready&&!canEdit&&!slow);$('lock').hidden=!canEdit;if(canEdit)requestAnimationFrame(()=>{resized=true;paint()})}
 const load=async()=>{
-  try{const q=await fetch(API,{cache:'no-store'});if(!q.ok)throw 0;const j=await q.json();canEdit=j.editor===true;ready=true;slow='';take(j.docs)}
-  catch{if(!ready)slow='Can’t load the log right now. Refresh to try again.'}
+  try{const q=await fetch(API,{cache:'no-store'});if(q.status===401){canEdit=false;ready=true;take({})}else{if(!q.ok)throw 0;const j=await q.json();canEdit=ready=true;slow='';take(j.docs)}}
+  catch{if(!ready){slow='x';$('pwmsg').textContent='Can’t reach the page right now. Refresh to try again.'}}
   gate();draw()};
 send=async(p,data)=>{const q=await fetch(API,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:p,data})});
-  if(q.status===401){canEdit=false;gate();draw();throw{locked:true}}if(!q.ok)throw 0};
-function gate(){$('unlock').hidden=canEdit;$('lock').hidden=!canEdit}
+  if(q.status===401){canEdit=false;$('pwmsg').textContent='You were signed out. Enter the password, then redo that last change.';take({});gate();draw();throw{locked:true}}if(!q.ok)throw 0};
 $('unlock').onsubmit=async e=>{e.preventDefault();const i=$('pw'),m=$('pwmsg');if(!i.value)return;m.textContent='';
   const q=await fetch(API+'/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:i.value})}).catch(()=>null);
   i.value='';
   if(q&&q.ok){await load();return}
-  m.textContent=!q?'No connection':q.status===401?'Wrong password':q.status===429?'Too many tries. Wait a minute':'Try again'};
+  m.textContent=!q?'No connection':q.status===401?'Wrong password':q.status===429?'Too many tries. Wait a minute.':'Something went wrong. Try again.'};
 $('lock').onclick=async()=>{await fetch(API+'/session',{method:'DELETE'}).catch(()=>null);load()};
 $('paste').onsubmit=async e=>{e.preventDefault();const m=$('pasted');let o;try{o=JSON.parse($('log').value)}catch{m.textContent='That isn’t a copied log.';return}
   let n=0;for(const[p,d]of Object.entries(o||{})){try{await send(p,d);n++}catch{}}
