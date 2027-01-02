@@ -68,11 +68,3 @@ export const resolutionsGate = makeGate({
 	keyHash: 'ec6c15350c4831043b8b0d5523dc0f3c349565b5b715c302545528af1f489fad',
 	env: 'RESOLUTIONS_PASSWORD',
 });
-
-export const todoGate = makeGate({
-	cookie: 'todo_session',
-	path: '/api/todo',
-	salt: 'olivialund.com/to-do',
-	keyHash: 'cf7fabc7a67536b42ef249586af50c196df9bdc287627e17d78397e94144e3cb',
-	env: 'TODO_PASSWORD',
-});
