@@ -32,7 +32,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const get=s=>S.days[s]||{};
 const open=s=>ready&&canEdit&&s<=now;
 const days=m=>[0,1,2,3,4,5,6].map(i=>add(m,i)).filter(s=>s>=A&&s<=Z);
-const BASE=[['walk','15 min walk','daily'],['tea','Tea in the morning','daily'],['phone','No phone for 15 min before bed','daily'],['lift','Morning lift','weekly'],['run','Runs, 70-mile plan','weekly'],['dress','Dress up one weekday','weekly'],['recap','Write and publish a weekly recap','weekly']].map(([id,name,kind])=>({id,name,kind,from:A}));
+const BASE=[['walk','15 min walk','daily'],['tea','Tea in the morning','daily'],['meditate','15 min meditation','daily'],['phone','No phone for 15 min before bed','daily'],['lift','Morning lift','weekly'],['run','Runs, 70-mile plan','weekly'],['dress','Dress up one weekday','weekly'],['recap','Write and publish a weekly recap','weekly']].map(([id,name,kind])=>({id,name,kind,from:A}));
 const goals=()=>S.goals||BASE;
 /* goals carry a start and an end date, so changing them never rescores the past */
 const act=(g,s)=>g.from<=s&&(!g.to||s<=g.to);
@@ -100,7 +100,7 @@ function take(docs){
 }
 
 /* icons */
-const BM={"walk": "M8 3c4 0 3 6 2 9H6C5 9 4 3 8 3ZM6 15h4c0 5-4 5-4 0ZM16 7c4 0 3 6 2 9h-4c-1-3-2-9 2-9ZM14 19h4c0 4-4 4-4 0Z", "tea": "M3 10h14v4c0 4-3 7-7 7s-7-3-7-7ZM17 11c6-1 5 7-1 6M8 7c-3-2 2-3 0-5M13 7c-3-2 2-3 0-5", "phone": "M7 2h10v20H7ZM10.500 18.500h3M3 4l18 16", "dress": "M8 2v5l2 4L5 22h14l-5-11 2-4V2M8 7c3 2 5 2 8 0M10 11h4", "lift": "M7 12h10M7 5v14M17 5v14M3.500 8v8M20.500 8v8", "run": "M3 8c2 2 5 1 6-3l6 7c2 2 6 1 6 5v2H3ZM3 16h18M11 11l2-2M13.500 13l2-2", "star": "M12 3l2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8Z", "review": "M5 4h14v17H5ZM9 2v4M15 2v4M8 13l3 3 5-6", "recap": "M4 20l1-5L16 4l4 4L9 19ZM13 7l4 4M13 21h8"};
+const BM={"meditate": "M12 2.500a2.500 2.500 0 1 1 0 5a2.500 2.500 0 1 1 0-5ZM12 10c-3 0-4 2-4.500 4.500L4 17M12 10c3 0 4 2 4.500 4.500L20 17M9 15.500l-5 3.500c-1 1 0 2.500 2 2h12c2 .5 3-1 2-2l-5-3.500", "walk": "M8 3c4 0 3 6 2 9H6C5 9 4 3 8 3ZM6 15h4c0 5-4 5-4 0ZM16 7c4 0 3 6 2 9h-4c-1-3-2-9 2-9ZM14 19h4c0 4-4 4-4 0Z", "tea": "M3 10h14v4c0 4-3 7-7 7s-7-3-7-7ZM17 11c6-1 5 7-1 6M8 7c-3-2 2-3 0-5M13 7c-3-2 2-3 0-5", "phone": "M7 2h10v20H7ZM10.500 18.500h3M3 4l18 16", "dress": "M8 2v5l2 4L5 22h14l-5-11 2-4V2M8 7c3 2 5 2 8 0M10 11h4", "lift": "M7 12h10M7 5v14M17 5v14M3.500 8v8M20.500 8v8", "run": "M3 8c2 2 5 1 6-3l6 7c2 2 6 1 6 5v2H3ZM3 16h18M11 11l2-2M13.500 13l2-2", "star": "M12 3l2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8Z", "review": "M5 4h14v17H5ZM9 2v4M15 2v4M8 13l3 3 5-6", "recap": "M4 20l1-5L16 4l4 4L9 19ZM13 7l4 4M13 21h8"};
 const ic=(k,z)=>`<svg class="i" aria-hidden="true" width="${z}" height="${z}" viewBox="0 0 24 24"><path d="${BM[k]||BM.star}"/></svg>`;
 
 /* drawing */
