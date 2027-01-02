@@ -43,7 +43,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 		right: 20px;
 	}
 	/* No room beside the menu: hang the box from the header's right edge instead. */
-	@media (min-width: 641px) and (max-width: 1179px) {
+	@media (min-width: 481px) and (max-width: 1239px) {
 		.edit {
 			top: 100%;
 			right: 0;
@@ -79,12 +79,18 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 		cursor: pointer;
 	}
 	/* Phones: the links wrap under the name, so pin this to the corner. */
-	@media (max-width: 640px) {
+	@media (max-width: 480px) {
 		.edit {
 			right: var(--gutter);
 		}
 		input {
 			width: 80px;
+		}
+	}
+	@media (max-width: 360px) {
+		input {
+			width: 56px;
+			padding: 0 6px;
 		}
 	}
 	#pwmsg:not(:empty) {
