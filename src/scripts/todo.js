@@ -176,6 +176,33 @@ $('add').onsubmit = (e) => {
 	$('a-name').focus();
 	put({ id: crypto.randomUUID(), name, due, done: null });
 };
+/* Pasting several lines like "Call mom - Jan 10" into the task box adds them all at once. */
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function readDay(text) {
+	const t = text.trim().toLowerCase();
+	const now = noon(today());
+	const y = now.getFullYear();
+	if (/^end of (the )?month$/.test(t)) return `${y}-${two(now.getMonth() + 1)}-${two(new Date(y, now.getMonth() + 1, 0).getDate())}`;
+	const word = t.match(/^([a-z]{3})[a-z]*\.? (\d{1,2})(?:st|nd|rd|th)?$/);
+	const slash = t.match(/^(\d{1,2})\/(\d{1,2})$/);
+	const m = word ? MONTHS.indexOf(word[1]) : slash ? Number(slash[1]) - 1 : -1;
+	const d = Number((word || slash || [])[2]);
+	if (m < 0 || m > 11 || !d) return null;
+	const date = new Date(y, m, d, 12);
+	if (date.getMonth() !== m) return null;
+	/* a day long past means next year's */
+	return `${now - date > 180 * 864e5 ? y + 1 : y}-${two(m + 1)}-${two(d)}`;
+}
+$('a-name').onpaste = (e) => {
+	const lines = (e.clipboardData?.getData('text') || '').split('\n').map((l) => l.trim()).filter(Boolean);
+	const found = lines.map((l) => {
+		const at = l.match(/^(?:[-*•]\s*)?(.+?)\s+[-–]\s+([^-–]+)$/);
+		return at && readDay(at[2]) ? { id: crypto.randomUUID(), name: at[1].slice(0, 200), due: readDay(at[2]), done: null } : null;
+	});
+	if (lines.length < 2 || found.includes(null)) return;
+	e.preventDefault();
+	for (const task of found) put(task);
+};
 $('unlock').onsubmit = async (e) => {
 	e.preventDefault();
 	const field = $('pw');
