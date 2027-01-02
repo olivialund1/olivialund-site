@@ -1,0 +1,178 @@
+---
+import { SITE_TITLE } from '../../consts';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<!-- Fills the window under the header. The canvases are drawn by src/scripts/moodboard2027.js. -->
+<BaseLayout title={`2027 Moodboard — ${SITE_TITLE}`} description="A live, interactive moodboard for 2027." footer={false}>
+	<main>
+		<h1 class="sr-only">2027 Moodboard</h1>
+		<p>octopus</p>
+		<p class="right">plasma</p>
+		<div class="pane">
+			<canvas class="px" id="octopus" role="img" aria-label="Orange and blue ringed balls floating and bouncing off each other"></canvas>
+		</div>
+		<div class="pane">
+			<canvas id="plasma" role="img" aria-label="A plasma ball whose bolts reach for the cursor"></canvas>
+		</div>
+		<div class="pane low card">
+			<canvas id="bingo" role="img" aria-label="Twelve clear flower tiles spiralling over a bingo card"></canvas>
+		</div>
+		<div class="pane low">
+			<canvas class="px" id="forest" role="img" aria-label="A pixel forest where fairies hide"></canvas>
+		</div>
+		<p>bingo</p>
+		<p class="right">forest</p>
+		<button type="button" id="board-theme" aria-label="Switch light and dark mode">
+			<svg class="sun" viewBox="0 0 11 11" shape-rendering="crispEdges"><path d="M4 3h3v1h1v3H7v1H4V7H3V4h1zM5 0h1v2H5zM5 9h1v2H5zM0 5h2v1H0zM9 5h2v1H9zM1 1h1v1H1zM9 1h1v1H9zM1 9h1v1H1zM9 9h1v1H9z"/></svg>
+			<svg class="moon" viewBox="0 0 11 11" shape-rendering="crispEdges"><path d="M4 1h3v1H6v1H5v3h1v1h1v1h3v1H9v1H4V9H3V8H2V7H1V4h1V3h1V2h1z"/></svg>
+		</button>
+	</main>
+	<script>
+		import '../../scripts/moodboard2027.js';
+	</script>
+</BaseLayout>
+
+<style is:global>
+	@font-face {
+		font-family: 'Alfa Slab One';
+		src: url('/fonts/alfaslabone/alfaslabone-regular.woff2') format('woff2');
+		font-display: swap;
+	}
+	@font-face {
+		font-family: 'Pixelify Sans';
+		src: url('/fonts/pixelifysans/pixelifysans-medium.woff2') format('woff2');
+		font-weight: 500;
+		font-display: swap;
+	}
+	/* One screen, no scrolling, like the modeling gallery. */
+	html,
+	body {
+		height: 100%;
+		overflow: hidden;
+		overscroll-behavior: none;
+	}
+	body {
+		display: flex;
+		flex-direction: column;
+	}
+</style>
+<style>
+	main {
+		--radius: 28px;
+		--scan: rgb(0 0 40 / 0.075);
+		--side: 12px;
+		position: relative;
+		flex: 1;
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 100%;
+		min-height: 0;
+		margin: 0;
+		/* The site keeps scrollbar space on the right so the header never shifts; match it on the left. */
+		padding: 0 var(--side) 0 calc(var(--side) + 100vw - 100%);
+		display: grid;
+		grid-template: 34px minmax(0, 1fr) minmax(0, 1fr) 34px / minmax(0, 1fr) minmax(0, 1fr);
+		gap: 0 10px;
+	}
+	:global(html[data-theme='dark']) main {
+		--scan: rgb(0 0 0 / 0.24);
+	}
+	p {
+		margin: 0;
+		align-self: center;
+		padding: 0 14px;
+		font: 500 16px/1 'Pixelify Sans', var(--font-mono);
+	}
+	.right {
+		text-align: right;
+	}
+	.pane {
+		position: relative;
+		min-width: 0;
+		min-height: 0;
+		padding-bottom: 5px;
+	}
+	.pane.low {
+		padding: 5px 0 0;
+	}
+	canvas {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border-radius: var(--radius);
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-touch-callout: none;
+	}
+	.px {
+		image-rendering: pixelated;
+	}
+	/* Scanlines. The bingo card draws its own, so the glass tiles stay clear. */
+	.pane::after {
+		content: '';
+		position: absolute;
+		inset: 0 0 5px;
+		border-radius: var(--radius);
+		pointer-events: none;
+		background: repeating-linear-gradient(var(--scan) 0 1px, transparent 1px 4px);
+	}
+	.pane.low::after {
+		inset: 5px 0 0;
+	}
+	.card::after {
+		display: none;
+	}
+	button {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		box-sizing: border-box;
+		width: 68px;
+		height: 68px;
+		margin: -34px;
+		padding: 0;
+		display: grid;
+		place-items: center;
+		border: 8px solid var(--bg);
+		border-radius: 50%;
+		background: var(--text-primary);
+		color: var(--bg);
+		cursor: pointer;
+		transition: transform 0.45s cubic-bezier(0.3, 2.2, 0.5, 1);
+	}
+	button:hover {
+		transform: scale(1.14) rotate(-10deg);
+	}
+	button:active {
+		transform: scale(0.88);
+	}
+	button:focus-visible {
+		outline: 3px solid #1f5bff;
+	}
+	button svg {
+		width: 28px;
+		height: 28px;
+		fill: currentColor;
+	}
+	.moon,
+	:global(html[data-theme='dark']) .sun {
+		display: none;
+	}
+	:global(html[data-theme='dark']) .moon {
+		display: block;
+	}
+	@media (max-width: 700px) {
+		main {
+			--radius: 20px;
+			--side: 8px;
+			gap: 0 8px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		button {
+			transition: none;
+		}
+	}
+</style>

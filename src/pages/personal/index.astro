@@ -3,7 +3,10 @@ import EntryList from '../../components/EntryList.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
-const entries = [{ title: '2027 Resolutions', date: '2027-01-01', href: '/personal/2027-resolutions' }];
+const entries = [
+	{ title: '2027 Resolutions', date: '2027-01-01', href: '/personal/2027-resolutions' },
+	{ title: '2027 Moodboard', date: '2027-01-01', href: '/personal/2027-moodboard' },
+];
 ---
 
 <BaseLayout title={`Personal — ${SITE_TITLE}`} description={SITE_DESCRIPTION}>
